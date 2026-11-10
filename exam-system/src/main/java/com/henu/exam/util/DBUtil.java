@@ -21,7 +21,7 @@ public class DBUtil {
     static {
         try {
             // 读取classpath下的db.properties
-            InputStream is = DBUtil.class.getClassLoader().getResourceAsStream("db.properties");
+            InputStream is = DBUtil.class.getResourceAsStream("/db.properties");
             Properties prop = new Properties();
             prop.load(is);
 
