@@ -1,0 +1,60 @@
+package com.henu.exam.servlet;
+
+import com.henu.exam.util.JsonUtil;
+import com.henu.exam.dao.ExamDao;
+import com.henu.exam.entity.Exam;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import java.io.IOException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.Map;
+
+ // 新增考试接口
+public class ExamAddServlet extends HttpServlet {
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        response.setContentType("application/json;charset=utf-8");
+        Map<String, Object> result = new HashMap<>();
+
+        try {
+            String name = request.getParameter("name");
+            String startTimeStr = request.getParameter("startTime");
+            String autoStartStr = request.getParameter("autoStart");
+            String durationStr = request.getParameter("duration");
+            String description = request.getParameter("description");
+
+            // 参数校验
+            if (name == null || name.trim().isEmpty() || startTimeStr == null || startTimeStr.trim().isEmpty()) {
+                result.put("code", 400);
+                result.put("msg", "考试名称和开始时间不能为空");
+            } else {
+                Exam exam = new Exam();
+                exam.setName(name.trim());
+                exam.setStartTime(LocalDateTime.parse(startTimeStr, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
+                exam.setAutoStart("1".equals(autoStartStr) ? 1 : 0);
+                exam.setDuration(durationStr != null && !durationStr.isEmpty() ? Integer.parseInt(durationStr) : null);
+                exam.setDescription(description);
+                exam.setCreatorId(1); // 暂时写死，后续从登录态获取
+
+                ExamDao examDao = new ExamDao();
+                int id = examDao.insert(exam);
+                result.put("code", 200);
+                result.put("msg", "创建成功");
+                result.put("data", id);
+            }
+        } catch (Exception e) {
+            result.put("code", 500);
+            result.put("msg", "创建失败：" + e.getMessage());
+            e.printStackTrace();
+        }
+
+        ObjectMapper mapper = JsonUtil.getMapper();
+        mapper.writeValue(response.getWriter(), result);
+    }
+}

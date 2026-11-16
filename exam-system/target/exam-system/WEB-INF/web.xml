@@ -4,37 +4,14 @@
          xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
          version="6.0">
 
-    <!-- 1. 登录接口 -->
-    <servlet>
-        <servlet-name>LoginServlet</servlet-name>
-        <servlet-class>com.henu.exam.servlet.LoginServlet</servlet-class>
-    </servlet>
-    <servlet-mapping>
-        <servlet-name>LoginServlet</servlet-name>
-        <url-pattern>/api/login</url-pattern>
-    </servlet-mapping>
+    <!-- ========== 1. 监听器（最先加载） ========== -->
+    <!-- 项目启动监听器：初始化默认管理员 -->
+    <listener>
+        <listener-class>com.henu.exam.servlet.InitAdminListener</listener-class>
+    </listener>
 
-    <!-- 2. 注销接口 -->
-    <servlet>
-        <servlet-name>LogoutServlet</servlet-name>
-        <servlet-class>com.henu.exam.servlet.LogoutServlet</servlet-class>
-    </servlet>
-    <servlet-mapping>
-        <servlet-name>LogoutServlet</servlet-name>
-        <url-pattern>/api/logout</url-pattern>
-    </servlet-mapping>
-
-    <!-- 3. 修改密码接口 -->
-    <servlet>
-        <servlet-name>UpdatePasswordServlet</servlet-name>
-        <servlet-class>com.henu.exam.servlet.UpdatePasswordServlet</servlet-class>
-    </servlet>
-    <servlet-mapping>
-        <servlet-name>UpdatePasswordServlet</servlet-name>
-        <url-pattern>/api/updatePassword</url-pattern>
-    </servlet-mapping>
-
-    <!-- 4. 登录拦截过滤器 -->
+    <!-- ========== 2. 过滤器（请求先经过） ========== -->
+    <!-- 登录拦截过滤器 -->
     <filter>
         <filter-name>LoginFilter</filter-name>
         <filter-class>com.henu.exam.filter.LoginFilter</filter-class>
@@ -44,9 +21,97 @@
         <url-pattern>/api/*</url-pattern>
     </filter-mapping>
 
-    <!-- 项目启动监听器：初始化默认管理员 -->
-    <listener>
-        <listener-class>com.henu.exam.servlet.InitAdminListener</listener-class>
-    </listener>
+    <!-- ========== 3. Servlet 接口（按功能分组） ========== -->
+    <!-- 3.1 用户相关接口 -->
+    <!-- 登录接口 -->
+    <servlet>
+        <servlet-name>LoginServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.LoginServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>LoginServlet</servlet-name>
+        <url-pattern>/api/login</url-pattern>
+    </servlet-mapping>
+
+    <!-- 注销接口 -->
+    <servlet>
+        <servlet-name>LogoutServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.LogoutServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>LogoutServlet</servlet-name>
+        <url-pattern>/api/logout</url-pattern>
+    </servlet-mapping>
+
+    <!-- 修改密码接口 -->
+    <servlet>
+        <servlet-name>UpdatePasswordServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.UpdatePasswordServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>UpdatePasswordServlet</servlet-name>
+        <url-pattern>/api/updatePassword</url-pattern>
+    </servlet-mapping>
+
+    <!-- 3.2 考试管理相关接口 -->
+    <!-- 考试列表 -->
+    <servlet>
+        <servlet-name>ExamListServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.ExamListServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>ExamListServlet</servlet-name>
+        <url-pattern>/api/exam/list</url-pattern>
+    </servlet-mapping>
+
+    <!-- 新增考试 -->
+    <servlet>
+        <servlet-name>ExamAddServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.ExamAddServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>ExamAddServlet</servlet-name>
+        <url-pattern>/api/exam/add</url-pattern>
+    </servlet-mapping>
+
+    <!-- 编辑考试 -->
+    <servlet>
+        <servlet-name>ExamEditServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.ExamEditServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>ExamEditServlet</servlet-name>
+        <url-pattern>/api/exam/edit</url-pattern>
+    </servlet-mapping>
+
+    <!-- 删除考试 -->
+    <servlet>
+        <servlet-name>ExamDeleteServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.ExamDeleteServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>ExamDeleteServlet</servlet-name>
+        <url-pattern>/api/exam/delete</url-pattern>
+    </servlet-mapping>
+
+    <!-- 开启考试 -->
+    <servlet>
+        <servlet-name>ExamStartServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.ExamStartServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>ExamStartServlet</servlet-name>
+        <url-pattern>/api/exam/start</url-pattern>
+    </servlet-mapping>
+
+    <!-- 结束考试 -->
+    <servlet>
+        <servlet-name>ExamEndServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.ExamEndServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>ExamEndServlet</servlet-name>
+        <url-pattern>/api/exam/end</url-pattern>
+    </servlet-mapping>
 
 </web-app>
