@@ -56,6 +56,14 @@
       <scope>test</scope>
     </dependency>
 
+    <!-- EasyMock 单元测试模拟框架 -->
+    <dependency>
+      <groupId>org.easymock</groupId>
+      <artifactId>easymock</artifactId>
+      <version>5.2.0</version>
+      <scope>test</scope>
+    </dependency>
+
     <!-- Apache POI 用于读写 Excel  -->
     <dependency>
       <groupId>org.apache.poi</groupId>
@@ -68,6 +76,7 @@
       <artifactId>log4j-core</artifactId>
       <version>2.20.0</version>
     </dependency>
+
   </dependencies>
 
   <build>
