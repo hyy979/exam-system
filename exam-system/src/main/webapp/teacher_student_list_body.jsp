@@ -101,7 +101,8 @@
             return;
         }
         var f = input.files[0];
-        if (f.name.toLowerCase().indexOf(".xls") < 0) {
+        // indexOf 改为 endsWith，精确匹配后缀，避免 .xlsx 绕过校验
+        if (!f.name.toLowerCase().endsWith(".xls")) {
             alert("只支持 .xls 格式（2003 版），请另存为 Excel 97-2003 工作簿后重试");
             return;
         }
