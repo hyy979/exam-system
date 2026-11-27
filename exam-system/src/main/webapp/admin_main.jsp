@@ -1,4 +1,13 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ page import="com.henu.exam.entity.User" %>
+<%
+    User loginUser = (User) session.getAttribute("loginUser");
+    // 未登录，或角色不是管理员(role≠1)，都跳回管理员登录页
+    if (loginUser == null || loginUser.getRole() == null || loginUser.getRole() != 1) {
+        response.sendRedirect(request.getContextPath() + "/admin_login.jsp");
+        return;
+    }
+%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
