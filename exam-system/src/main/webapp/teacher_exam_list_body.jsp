@@ -1,121 +1,164 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ page import="java.util.*" %>
+<%@ include file="WEB-INF/exam_ui.jsp" %>
 <%
-
-    List<Map<String, String>> exams = new ArrayList<>();
-    String[][] demo = {
-        {"1", "2026 年秋季学期《工程项目》期中考试", "2026-11-20 09:00 ~ 11:00", "已发布", "120 分钟"},
-        {"2", "2026 年秋季学期《工程项目》期末考试", "2027-01-08 14:00 ~ 16:00", "未开始", "120 分钟"},
-        {"3", "2026 年秋季学期《工程项目》补考",     "2026-11-12 09:00 ~ 11:00", "进行中", "120 分钟"},
-        {"4", "2026 年秋季学期《工程项目》模拟测试", "2026-10-30 15:00 ~ 16:00", "已结束", "60 分钟"}
-    };
-    for (String[] row : demo) {
-        Map<String, String> m = new HashMap<>();
-        m.put("id", row[0]);
-        m.put("name", row[1]);
-        m.put("time", row[2]);
-        m.put("status", row[3]);
-        m.put("duration", row[4]);
-        exams.add(m);
-    }
+    String ctx = request.getContextPath();
 %>
-<style>
-    .page-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:22px; flex-wrap:wrap; gap:12px; }
-    .page-head h2{ font-size:22px; font-weight:600; color:#1f2937; margin:0; }
-    .page-head .sub{ font-size:13px; color:#9ca3af; margin-top:6px; }
 
-    .list-card{ background:#fff; border-radius:18px; box-shadow:0 8px 28px rgba(102,126,234,.10); border:1px solid #eef0ff; overflow:hidden; }
-    .list-tools{ padding:20px 28px; border-bottom:1px solid #f3f4f6; display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
-    .search-box input{
-        width:260px; border:1px solid #e5e7eb; border-radius:10px;
-        padding:10px 14px; font-size:14px; background:#fafbff; outline:none;
-    }
-    .search-box input:focus{ border-color:#6366f1; background:#fff; box-shadow:0 0 0 4px rgba(99,102,241,.1); }
-
-    .table thead th{
-        background:#f7f8ff; color:#4b5563; font-weight:500; font-size:13.5px;
-        border-bottom:1px solid #eef0ff; padding:14px 18px; white-space:nowrap;
-    }
-    .table tbody td{ padding:16px 18px; font-size:14px; border-bottom:1px solid #f6f7fb; vertical-align:middle; }
-    .table tbody tr:hover{ background:#fafbff; }
-    .table tbody tr:last-child td{ border-bottom:none; }
-
-    .status-pill{ display:inline-block; padding:5px 14px; border-radius:20px; font-size:12.5px; font-weight:500; white-space:nowrap; }
-    .st-published{ background:#e8f7ee; color:#0f9d58; }
-    .st-running{ background:#eef0ff; color:#6366f1; }
-    .st-wait{ background:#fff5e6; color:#d97706; }
-    .st-ended{ background:#f3f4f6; color:#6b7280; }
-
-    .btn-act{
-        border-radius:8px; font-size:13px; padding:6px 16px; border:1px solid #e5e7eb;
-        background:#fff; color:#4b5563; text-decoration:none; display:inline-block;
-    }
-    .btn-act:hover{ border-color:#6366f1; color:#6366f1; background:#f7f8ff; }
-    .btn-act-danger:hover{ border-color:#ef4444; color:#ef4444; background:#fff5f5; }
-</style>
-
-<div class="page-head">
-    <div>
-        <h2>考试列表</h2>
-        <div class="sub">共 <%= exams.size() %> 场考试 · 数据为静态演示，接入数据库后自动读取</div>
+<div class="page-title-bar" style="justify-content:space-between;">
+    <div style="display:flex; align-items:center; gap:18px;">
+        <div class="page-avatar">👨‍🏫</div>
+        <div class="page-title">
+            上机考试管理
+            <div class="sub">共 <span id="examCount">0</span> 场考试 · 可新建、编辑、开启、结束、删除考试</div>
+        </div>
     </div>
-    <a href="teacher_main.jsp" class="btn btn-outline-secondary btn-sm" style="padding:8px 18px;">返回工作台</a>
+    <a class="btn-blue" href="<%= ctx %>/teacher_exam_edit.jsp">新建考试</a>
 </div>
 
-<div class="list-card">
-    <div class="list-tools">
-        <div class="search-box">
-            <input type="text" placeholder="搜索考试名称..." onkeyup="filterTable(this.value)">
-        </div>
-        <a href="teacher_exam_edit.jsp" class="btn btn-primary btn-sm" style="padding:10px 22px;margin-top:0;">+ 新建考试</a>
-    </div>
+<div class="panel" style="margin-bottom:0;">
+    <div class="panel-title">考试列表</div>
+    <table class="flat-table">
+        <thead>
+            <tr>
+                <th style="width:240px;">考试名称</th>
+                <th style="width:110px;">状态</th>
+                <th style="width:190px;">考试时间</th>
+                <th style="width:170px;">创建时间</th>
+                <th class="center" style="width:90px;">自动开启</th>
+                <th style="width:320px;">操作</th>
+            </tr>
+        </thead>
+        <tbody id="examBody">
+            <tr><td colspan="6"><div class="empty-tip">正在加载考试列表…</div></td></tr>
+        </tbody>
+    </table>
+    <div class="panel-note" style="margin-top:12px;">数据来自考试列表接口；开启、结束、删除均调用后端接口，操作前有二次确认。</div>
+</div>
 
-    <div class="table-responsive">
-        <table class="table mb-0" id="examTable">
-            <thead>
-                <tr>
-                    <th style="width:70px;">序号</th>
-                    <th>考试名称</th>
-                    <th style="width:210px;">考试时间</th>
-                    <th style="width:100px;">时长</th>
-                    <th style="width:120px;">状态</th>
-                    <th style="width:170px;">操作</th>
-                </tr>
-            </thead>
-            <tbody>
-            <%
-                for (Map<String, String> e : exams) {
-                    String status = e.get("status");
-                    String cls = "st-ended";
-                    if ("已发布".equals(status)) cls = "st-published";
-                    else if ("进行中".equals(status)) cls = "st-running";
-                    else if ("未开始".equals(status)) cls = "st-wait";
-            %>
-                <tr>
-                    <td class="text-muted"><%= e.get("id") %></td>
-                    <td style="color:#1f2937;font-weight:500;"><%= e.get("name") %></td>
-                    <td class="text-muted"><%= e.get("time") %></td>
-                    <td class="text-muted"><%= e.get("duration") %></td>
-                    <td style="white-space:nowrap;"><span class="status-pill <%= cls %>"><%= status %></span></td>
-                    <td>
-                        <a href="teacher_exam_edit.jsp?id=<%= e.get("id") %>" class="btn-act">编辑</a>
-                        <a href="#" class="btn-act btn-act-danger ms-1"
-                           onclick="return confirm('确定删除这场考试吗？');">删除</a>
-                    </td>
-                </tr>
-            <% } %>
-            </tbody>
-        </table>
-    </div>
+<div style="margin:24px 0 30px;">
+    <a class="btn-plain" href="<%= ctx %>/teacher_main.jsp">返回教师工作台</a>
 </div>
 
 <script>
-    function filterTable(keyword) {
-        var rows = document.querySelectorAll("#examTable tbody tr");
-        var kw = keyword.trim().toLowerCase();
-        rows.forEach(function (row) {
-            var name = row.cells[1].innerText.toLowerCase();
-            row.style.display = (!kw || name.indexOf(kw) > -1) ? "" : "none";
+    var CTX = '<%= ctx %>';
+    var examNames = {};
+
+    function esc(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function fmt(v) {
+        if (!v) return '—';
+        return esc(String(v).replace('T', ' ').substring(0, 16));
+    }
+
+    function statusText(s) {
+        if (s === 0) return { text: '未开始', cls: 'st-wait' };
+        if (s === 1) return { text: '进行中', cls: 'st-running' };
+        if (s === 2) return { text: '已结束', cls: 'st-ended' };
+        return { text: '已清理', cls: 'st-ended' };
+    }
+
+    function loadExams() {
+        fetch(CTX + '/api/exam/list')
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (res.code === 401) { location.href = CTX + '/teacher_login.jsp'; return; }
+                if (res.code !== 200) { alert(res.msg || '考试列表加载失败'); return; }
+                render(res.data || []);
+            })
+            .catch(function () { alert('考试列表加载失败，请稍后重试'); });
+    }
+
+    function render(list) {
+        var tbody = document.getElementById('examBody');
+        document.getElementById('examCount').innerText = list.length;
+        examNames = {};
+        if (list.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6"><div class="empty-tip">暂无考试，点击右上角「新建考试」创建</div></td></tr>';
+            return;
+        }
+        tbody.innerHTML = '';
+        list.forEach(function (e) {
+            examNames[e.id] = e.name;
+            var st = statusText(e.status);
+
+            var tr = document.createElement('tr');
+
+            var tdName = document.createElement('td');
+            tdName.textContent = e.name;
+            tr.appendChild(tdName);
+
+            var tdStatus = document.createElement('td');
+            tdStatus.innerHTML = '<span class="status-text ' + st.cls + '">' + st.text + '</span>';
+            tr.appendChild(tdStatus);
+
+            var tdStart = document.createElement('td');
+            tdStart.innerHTML = fmt(e.startTime);
+            tr.appendChild(tdStart);
+
+            var tdCreate = document.createElement('td');
+            tdCreate.innerHTML = fmt(e.createTime);
+            tr.appendChild(tdCreate);
+
+            var tdAuto = document.createElement('td');
+            tdAuto.className = 'center';
+            if (e.autoStart === 1) tdAuto.innerHTML = '<span class="check">✓</span>';
+            tr.appendChild(tdAuto);
+
+            var tdOps = document.createElement('td');
+            var ops = '<a class="btn-mini" href="' + CTX + '/teacher_student_list.jsp?examId=' + e.id + '">学生名单</a>';
+            if (e.status === 0) {
+                ops += ' <a class="btn-mini" href="' + CTX + '/teacher_exam_edit.jsp?id=' + e.id + '">编辑</a>';
+                ops += ' <a class="btn-mini" href="#" onclick="return startExam(' + e.id + ')">开启</a>';
+                ops += ' <a class="btn-mini btn-mini-danger" href="#" onclick="return delExam(' + e.id + ')">删除</a>';
+            } else if (e.status === 1) {
+                ops += ' <a class="btn-mini" href="#" onclick="return endExam(' + e.id + ')">结束</a>';
+            }
+            tdOps.innerHTML = ops;
+            tr.appendChild(tdOps);
+
+            tbody.appendChild(tr);
         });
     }
+
+    function post(url, id, cb) {
+        var body = new URLSearchParams();
+        body.append('id', id);
+        fetch(CTX + url, { method: 'POST', body: body })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (res.code === 401) { location.href = CTX + '/teacher_login.jsp'; return; }
+                alert(res.msg || (res.code === 200 ? '操作成功' : '操作失败'));
+                if (res.code === 200) { cb(); }
+            })
+            .catch(function () { alert('请求失败，请稍后重试'); });
+    }
+
+    function nameOf(id) {
+        return examNames[id] == null ? '该考试' : examNames[id];
+    }
+
+    function startExam(id) {
+        if (!confirm('确定开启考试「' + nameOf(id) + '」吗？开启后学生即可进入答题。')) return false;
+        post('/api/exam/start', id, loadExams);
+        return false;
+    }
+
+    function endExam(id) {
+        if (!confirm('确定结束考试「' + nameOf(id) + '」吗？结束后学生不能继续提交答案。')) return false;
+        post('/api/exam/end', id, loadExams);
+        return false;
+    }
+
+    function delExam(id) {
+        if (!confirm('确定删除考试「' + nameOf(id) + '」吗？删除后不可恢复。')) return false;
+        post('/api/exam/delete', id, loadExams);
+        return false;
+    }
+
+    loadExams();
 </script>

@@ -1,6 +1,17 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ page import="com.henu.exam.entity.User" %>
 <%
-    request.setAttribute("pageTitle", "考试列表");
+    User loginUser = (User) session.getAttribute("loginUser");
+    if (loginUser == null) {
+        response.sendRedirect(request.getContextPath() + "/teacher_login.jsp");
+        return;
+    }
+    Integer role = loginUser.getRole();
+    if (role == null || (role != 1 && role != 2)) {
+        response.sendRedirect(request.getContextPath() + "/teacher_login.jsp");
+        return;
+    }
+    request.setAttribute("pageTitle", "上机考试管理");
     request.setAttribute("contentPage", "teacher_exam_list_body.jsp");
 %>
 <jsp:include page="base.jsp" flush="true"/>
