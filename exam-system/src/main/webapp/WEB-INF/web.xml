@@ -11,6 +11,16 @@
     </listener>
 
     <!-- ========== 2. 过滤器（请求先经过） ========== -->
+    <!-- 统一字符编码过滤器 -->
+    <filter>
+        <filter-name>EncodingFilter</filter-name>
+        <filter-class>com.henu.exam.filter.EncodingFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>EncodingFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
     <!-- 登录拦截过滤器 -->
     <filter>
         <filter-name>LoginFilter</filter-name>
@@ -113,5 +123,10 @@
         <servlet-name>ExamEndServlet</servlet-name>
         <url-pattern>/api/exam/end</url-pattern>
     </servlet-mapping>
+
+    <!-- ========== 4. 欢迎页 ========== -->
+    <welcome-file-list>
+        <welcome-file>student_login.jsp</welcome-file>
+    </welcome-file-list>
 
 </web-app>
