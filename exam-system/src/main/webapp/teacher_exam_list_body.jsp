@@ -1,6 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ page import="java.util.*" %>
-<%@ include file="exam_ui.jsp" %>
+<%@ include file="WEB-INF/exam_ui.jsp" %>
 <%
     String ctx = request.getContextPath();
 %>
@@ -42,10 +42,17 @@
 
 <script>
     var CTX = '<%= ctx %>';
+    var examNames = {};
+
+    function esc(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
 
     function fmt(v) {
         if (!v) return '—';
-        return String(v).replace('T', ' ').substring(0, 16);
+        return esc(String(v).replace('T', ' ').substring(0, 16));
     }
 
     function statusText(s) {
@@ -69,32 +76,53 @@
     function render(list) {
         var tbody = document.getElementById('examBody');
         document.getElementById('examCount').innerText = list.length;
+        examNames = {};
         if (list.length === 0) {
             tbody.innerHTML = '<tr><td colspan="6"><div class="empty-tip">暂无考试，点击右上角「新建考试」创建</div></td></tr>';
             return;
         }
-        var html = '';
+        tbody.innerHTML = '';
         list.forEach(function (e) {
+            examNames[e.id] = e.name;
             var st = statusText(e.status);
+
+            var tr = document.createElement('tr');
+
+            var tdName = document.createElement('td');
+            tdName.textContent = e.name;
+            tr.appendChild(tdName);
+
+            var tdStatus = document.createElement('td');
+            tdStatus.innerHTML = '<span class="status-text ' + st.cls + '">' + st.text + '</span>';
+            tr.appendChild(tdStatus);
+
+            var tdStart = document.createElement('td');
+            tdStart.innerHTML = fmt(e.startTime);
+            tr.appendChild(tdStart);
+
+            var tdCreate = document.createElement('td');
+            tdCreate.innerHTML = fmt(e.createTime);
+            tr.appendChild(tdCreate);
+
+            var tdAuto = document.createElement('td');
+            tdAuto.className = 'center';
+            if (e.autoStart === 1) tdAuto.innerHTML = '<span class="check">✓</span>';
+            tr.appendChild(tdAuto);
+
+            var tdOps = document.createElement('td');
             var ops = '<a class="btn-mini" href="' + CTX + '/teacher_student_list.jsp?examId=' + e.id + '">学生名单</a>';
             if (e.status === 0) {
                 ops += ' <a class="btn-mini" href="' + CTX + '/teacher_exam_edit.jsp?id=' + e.id + '">编辑</a>';
-                ops += ' <a class="btn-mini" href="#" onclick="return startExam(' + e.id + ',\'' + e.name.replace(/'/g, '') + '\')">开启</a>';
+                ops += ' <a class="btn-mini" href="#" onclick="return startExam(' + e.id + ')">开启</a>';
+                ops += ' <a class="btn-mini btn-mini-danger" href="#" onclick="return delExam(' + e.id + ')">删除</a>';
+            } else if (e.status === 1) {
+                ops += ' <a class="btn-mini" href="#" onclick="return endExam(' + e.id + ')">结束</a>';
             }
-            if (e.status === 1) {
-                ops += ' <a class="btn-mini" href="#" onclick="return endExam(' + e.id + ',\'' + e.name.replace(/'/g, '') + '\')">结束</a>';
-            }
-            ops += ' <a class="btn-mini btn-mini-danger" href="#" onclick="return delExam(' + e.id + ',\'' + e.name.replace(/'/g, '') + '\')">删除</a>';
-            html += '<tr>'
-                + '<td>' + e.name + '</td>'
-                + '<td><span class="status-text ' + st.cls + '">' + st.text + '</span></td>'
-                + '<td>' + fmt(e.startTime) + '</td>'
-                + '<td>' + fmt(e.createTime) + '</td>'
-                + '<td class="center">' + (e.autoStart === 1 ? '<span class="check">✓</span>' : '') + '</td>'
-                + '<td>' + ops + '</td>'
-                + '</tr>';
+            tdOps.innerHTML = ops;
+            tr.appendChild(tdOps);
+
+            tbody.appendChild(tr);
         });
-        tbody.innerHTML = html;
     }
 
     function post(url, id, cb) {
@@ -110,20 +138,24 @@
             .catch(function () { alert('请求失败，请稍后重试'); });
     }
 
-    function startExam(id, name) {
-        if (!confirm('确定开启考试「' + name + '」吗？开启后学生即可进入答题。')) return false;
+    function nameOf(id) {
+        return examNames[id] == null ? '该考试' : examNames[id];
+    }
+
+    function startExam(id) {
+        if (!confirm('确定开启考试「' + nameOf(id) + '」吗？开启后学生即可进入答题。')) return false;
         post('/api/exam/start', id, loadExams);
         return false;
     }
 
-    function endExam(id, name) {
-        if (!confirm('确定结束考试「' + name + '」吗？结束后学生不能继续提交答案。')) return false;
+    function endExam(id) {
+        if (!confirm('确定结束考试「' + nameOf(id) + '」吗？结束后学生不能继续提交答案。')) return false;
         post('/api/exam/end', id, loadExams);
         return false;
     }
 
-    function delExam(id, name) {
-        if (!confirm('确定删除考试「' + name + '」吗？删除后不可恢复。')) return false;
+    function delExam(id) {
+        if (!confirm('确定删除考试「' + nameOf(id) + '」吗？删除后不可恢复。')) return false;
         post('/api/exam/delete', id, loadExams);
         return false;
     }

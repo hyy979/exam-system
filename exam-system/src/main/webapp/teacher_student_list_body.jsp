@@ -1,12 +1,22 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ page import="java.util.*" %>
-<%@ include file="exam_ui.jsp" %>
+<%@ include file="WEB-INF/exam_ui.jsp" %>
 <%
     String examId = request.getParameter("examId");
-    if (examId == null || examId.trim().isEmpty()) examId = "1";
+    if (examId == null) examId = "";
+    examId = examId.trim();
+    if (examId.isEmpty()) {
+%>
+<script>
+    alert("未指定考试");
+    location.href = "<%= request.getContextPath() %>/teacher_exam_list.jsp";
+</script>
+<%
+        return;
+    }
 
     String examName = (String) request.getAttribute("examName");
-    if (examName == null || examName.isEmpty()) examName = "Python考试";
+    if (examName == null || examName.trim().isEmpty()) examName = "本场考试";
 
     List<Map<String, String>> students = (List<Map<String, String>>) request.getAttribute("studentList");
     if (students == null) {
@@ -25,10 +35,10 @@
 <div class="panel">
     <div class="panel-title">批量导入学生名单</div>
     <div class="field-row">
-        <input type="file" id="importFile" accept=".xls,.xlsx,.csv"
+        <input type="file" id="importFile" accept=".xls"
                style="border:1px solid #dcdfe6; border-radius:4px; padding:7px 10px; background:#fff; font-size:13.5px;">
         <button type="button" class="btn-blue" onclick="importList()">上传</button>
-        <span class="panel-note">支持 xls / xlsx / csv，表头为：学号、姓名、班级</span>
+        <span class="panel-note">支持 .xls，表头为：学号、姓名、班级</span>
     </div>
 </div>
 
@@ -90,14 +100,17 @@
             alert("请先选择学生名单文件");
             return;
         }
-        alert("已选择「" + input.files[0].name + "」，名单导入接口待接入");
-        input.value = "";
+        var f = input.files[0];
+        if (f.name.toLowerCase().indexOf(".xls") < 0) {
+            alert("只支持 .xls 格式（2003 版），请另存为 Excel 97-2003 工作簿后重试");
+            return;
+        }
+        alert("已选择「" + f.name + "」；名单保存接口待后端就绪后对接，当前未写入数据库");
     }
 
     function addStudent() {
         var no = document.getElementById("newNo").value.trim();
         var name = document.getElementById("newName").value.trim();
-        var cls = document.getElementById("newClass").value.trim();
         if (!no || !name) {
             alert("学号和姓名不能为空");
             return;
@@ -109,22 +122,14 @@
                 return;
             }
         }
-        var tbody = document.querySelector("#studentTable tbody");
-        var tr = document.createElement("tr");
-        tr.innerHTML = "<td>" + no + "</td><td>" + name + "</td><td>" + (cls || "—")
-            + "</td><td><a class='btn-mini btn-mini-danger' href='#' onclick='return removeStudent(this);'>删除</a></td>";
-        tbody.appendChild(tr);
-        document.getElementById("newNo").value = "";
-        document.getElementById("newName").value = "";
-        document.getElementById("newClass").value = "";
-        alert("已添加到名单，名单保存接口待接入");
+        alert("名单保存接口待后端就绪后对接，当前未写入数据库");
     }
 
     function removeStudent(el) {
         if (!confirm("确定将该学生从本场考试名单中删除吗？")) {
             return false;
         }
-        el.closest("tr").remove();
+        alert("名单删除接口待后端就绪后对接，当前未修改数据库");
         return false;
     }
 </script>
