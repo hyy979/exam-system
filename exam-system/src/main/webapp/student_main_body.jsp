@@ -1,6 +1,7 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ page import="java.util.*" %>
-<%@ include file="exam_ui.jsp" %>
+<%@ page import="com.henu.exam.entity.User" %>
+<%@ include file="WEB-INF/exam_ui.jsp" %>
 <%
     String ctx = request.getContextPath();
 
@@ -9,9 +10,9 @@
     String examDuration = (String) request.getAttribute("examDuration");
     String examStatus = (String) request.getAttribute("examStatus");
     String paperName = (String) request.getAttribute("paperName");
-    if (examName == null || examName.trim().isEmpty()) examName = "上机考试";
-    if (examTime == null) examTime = "以监考教师通知为准";
-    if (examDuration == null) examDuration = "以监考教师通知为准";
+    if (examName == null || examName.trim().isEmpty()) examName = "本场考试";
+    if (examTime == null || examTime.trim().isEmpty()) examTime = "以监考教师通知为准";
+    if (examDuration == null || examDuration.trim().isEmpty()) examDuration = "以监考教师通知为准";
     if (examStatus == null) examStatus = "未开始";
     if (paperName == null) paperName = "";
 
@@ -25,12 +26,10 @@
     boolean running = "进行中".equals(examStatus);
     String title = running ? examName + " 上机考试中…" : examName;
 
-    String stuName = (String) session.getAttribute("stuName");
+    User loginUser = (User) session.getAttribute("loginUser");
+    String stuName = loginUser == null || loginUser.getName() == null ? "" : loginUser.getName();
     String stuId = (String) session.getAttribute("stuId");
-    String who = "已登录学生";
-    if (stuName != null && !stuName.trim().isEmpty()) {
-        who = stuId == null || stuId.trim().isEmpty() ? stuName : stuName + "（" + stuId + "）";
-    }
+    String who = stuName.isEmpty() ? "已登录学生" : (stuId == null || stuId.trim().isEmpty() ? stuName : stuName + "（" + stuId + "）");
 %>
 
 <div class="page-title-bar">
@@ -84,7 +83,7 @@
                     <button type="submit" class="btn-blue">上传答案</button>
                 </div>
                 <div class="panel-note" style="margin-top:12px; margin-bottom:0;">
-                    支持 pdf / doc / docx / zip，单个文件不超过 50 MB；可多次上传，以最后一次提交为准。
+                    支持 pdf / doc / docx / zip，单个文件不超过 50 MB；接口就绪后可多次上传，以最后一次提交为准。
                 </div>
                 <div id="chosenFile" class="panel-note" style="color:#5b63d3; display:none; margin-bottom:0;"></div>
             </form>
@@ -180,7 +179,7 @@
             alert("文件不能超过 50 MB");
             return false;
         }
-        alert("答案上传接口待接入，接入后由后端保存文件并刷新本页列表");
+        alert("答案上传接口待后端就绪后对接；当前仅完成格式与大小校验，未提交任何数据");
         return false;
     }
 </script>

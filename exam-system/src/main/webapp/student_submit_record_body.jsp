@@ -1,6 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ page import="java.util.*" %>
-<%@ include file="exam_ui.jsp" %>
+<%@ include file="WEB-INF/exam_ui.jsp" %>
 <%
     List<Map<String, String>> recordList = (List<Map<String, String>>) request.getAttribute("recordList");
     if (recordList == null) {

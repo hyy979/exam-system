@@ -1,6 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%
-    if (session.getAttribute("stuId") == null && session.getAttribute("loginUser") == null) {
+    if (session.getAttribute("loginUser") == null) {
         response.sendRedirect(request.getContextPath() + "/student_login.jsp");
         return;
     }
