@@ -1,7 +1,7 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%
     String examId = request.getParameter("id");
-    boolean isEdit = examId != null && !examId.isEmpty();
+    boolean isEdit = examId != null && !examId.trim().isEmpty();
     String title = isEdit ? "编辑考试" : "新建考试";
 %>
 <style>
@@ -24,20 +24,19 @@
         <h2><%= title %></h2>
         <div class="sub"><%= isEdit ? "考试编号 #" + examId + " · 修改后记得保存" : "填写考试基本信息，带 * 为必填项" %></div>
     </div>
-    <a href="teacher_exam_list.jsp" class="btn btn-outline-secondary btn-sm" style="padding:8px 18px;">返回列表</a>
+    <a href="<%= request.getContextPath() %>/teacher_exam_list.jsp" class="btn btn-outline-secondary btn-sm" style="padding:8px 18px;">返回列表</a>
 </div>
 
-<form action="teacher_exam_list.jsp" method="post" onsubmit="return checkExamForm()">
+<form onsubmit="return submitExam(event)">
     <div class="form-card">
         <div class="form-sec">
             <div class="sec-title">基本信息</div>
             <div class="mb-4">
                 <label class="form-label" for="examName">考试名称 *</label>
                 <input type="text" class="form-control" id="examName" name="examName"
-                       placeholder="例如：2026 年秋季学期《工程项目》期末考试"
-                       value="<%= isEdit ? "2026 年秋季学期《工程项目》期末考试" : "" %>">
+                       placeholder="例如：2026 年秋季学期《工程项目》上机考试">
             </div>
-            <input type="hidden" name="examId" value="<%= isEdit ? examId : "" %>">
+            <input type="hidden" id="examId" value="<%= isEdit ? examId : "" %>">
         </div>
 
         <div class="form-sec">
@@ -45,66 +44,93 @@
             <div class="row">
                 <div class="col-md-6 mb-3 mb-md-0">
                     <label class="form-label" for="startTime">开始时间 *</label>
-                    <input type="datetime-local" class="form-control" id="startTime" name="startTime"
-                           value="<%= isEdit ? "2027-01-08T14:00" : "" %>">
+                    <input type="datetime-local" class="form-control" id="startTime" name="startTime">
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="endTime">结束时间 *</label>
-                    <input type="datetime-local" class="form-control" id="endTime" name="endTime"
-                           value="<%= isEdit ? "2027-01-08T16:00" : "" %>">
+                    <label class="form-label" for="duration">考试时长（分钟）*</label>
+                    <input type="number" class="form-control" id="duration" name="duration" min="1" max="600" placeholder="120">
                 </div>
             </div>
         </div>
 
         <div class="form-sec">
-            <div class="sec-title">考试参数</div>
-            <div class="row">
-                <div class="col-md-4 mb-3 mb-md-0">
-                    <label class="form-label" for="duration">考试时长（分钟）*</label>
-                    <input type="number" class="form-control" id="duration" name="duration"
-                           min="1" max="600" value="<%= isEdit ? "120" : "" %>" placeholder="120">
-                </div>
-                <div class="col-md-4 mb-3 mb-md-0">
-                    <label class="form-label" for="totalScore">试卷总分</label>
-                    <input type="number" class="form-control" id="totalScore" name="totalScore"
-                           min="1" max="1000" value="<%= isEdit ? "100" : "" %>" placeholder="100">
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="status">考试状态</label>
-                    <select class="form-control" id="status" name="status">
-                        <option value="未开始" <%= isEdit ? "" : "selected" %>>未开始</option>
-                        <option value="已发布" <%= isEdit ? "selected" : "" %>>已发布</option>
-                        <option value="进行中">进行中</option>
-                        <option value="已结束">已结束</option>
-                    </select>
-                </div>
+            <div class="sec-title">考试设置</div>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="autoStart" name="autoStart">
+                <label class="form-check-label" for="autoStart" style="font-size:14px; color:#4b5575;">
+                    是否自动开启（到开始时间后由系统自动开启考试）
+                </label>
             </div>
         </div>
 
         <div class="form-sec">
             <div class="sec-title">考试说明</div>
-            <textarea class="form-control" id="remark" name="remark" rows="3"
-                      placeholder="填写考试注意事项、允许使用的资料等"><%= isEdit ? "闭卷考试，考试期间不得离开考场。" : "" %></textarea>
+            <textarea class="form-control" id="description" name="description" rows="3"
+                      placeholder="填写考试注意事项、允许使用的资料等"></textarea>
         </div>
 
         <div class="form-footer">
-            <a href="teacher_exam_list.jsp" class="btn btn-outline-secondary" style="padding:11px 28px;">取消</a>
+            <a href="<%= request.getContextPath() %>/teacher_exam_list.jsp" class="btn btn-outline-secondary" style="padding:11px 28px;">取消</a>
             <button type="submit" class="btn btn-primary" style="padding:11px 28px;margin-top:0;">保存考试信息</button>
         </div>
     </div>
 </form>
 
 <script>
-    function checkExamForm() {
-        var name = document.getElementById("examName").value.trim();
-        var start = document.getElementById("startTime").value;
-        var end = document.getElementById("endTime").value;
-        var duration = document.getElementById("duration").value;
+    var CTX = '<%= request.getContextPath() %>';
+    var IS_EDIT = <%= isEdit ? "true" : "false" %>;
+    var EXAM_ID = '<%= isEdit ? examId : "" %>';
 
-        if (!name) { alert("请填写考试名称"); return false; }
-        if (!start || !end) { alert("请选择开始时间和结束时间"); return false; }
-        if (start >= end) { alert("结束时间必须晚于开始时间"); return false; }
-        if (!duration || Number(duration) <= 0) { alert("考试时长必须大于 0"); return false; }
-        return true;
+    function loadExam() {
+        if (!IS_EDIT) return;
+        fetch(CTX + '/api/exam/list')
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (res.code === 401) { location.href = CTX + '/teacher_login.jsp'; return; }
+                if (res.code !== 200) return;
+                var list = res.data || [];
+                for (var i = 0; i < list.length; i++) {
+                    if (String(list[i].id) === String(EXAM_ID)) {
+                        var e = list[i];
+                        document.getElementById('examName').value = e.name || '';
+                        document.getElementById('startTime').value = e.startTime ? String(e.startTime).substring(0, 16) : '';
+                        document.getElementById('duration').value = e.duration || '';
+                        document.getElementById('description').value = e.description || '';
+                        document.getElementById('autoStart').checked = e.autoStart === 1;
+                        break;
+                    }
+                }
+            });
     }
+
+    function submitExam(e) {
+        e.preventDefault();
+        var name = document.getElementById('examName').value.trim();
+        var start = document.getElementById('startTime').value;
+        var duration = document.getElementById('duration').value;
+        if (!name) { alert('请填写考试名称'); return false; }
+        if (!start) { alert('请选择开始时间'); return false; }
+        if (!duration || Number(duration) <= 0) { alert('考试时长必须大于 0'); return false; }
+
+        var body = new URLSearchParams();
+        body.append('name', name);
+        body.append('startTime', start.replace('T', ' '));
+        body.append('duration', duration);
+        body.append('autoStart', document.getElementById('autoStart').checked ? '1' : '0');
+        body.append('description', document.getElementById('description').value.trim());
+        if (IS_EDIT) { body.append('id', EXAM_ID); }
+
+        var url = IS_EDIT ? '/api/exam/edit' : '/api/exam/add';
+        fetch(CTX + url, { method: 'POST', body: body })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (res.code === 401) { location.href = CTX + '/teacher_login.jsp'; return; }
+                alert(res.msg || '保存失败');
+                if (res.code === 200) { location.href = CTX + '/teacher_exam_list.jsp'; }
+            })
+            .catch(function () { alert('请求失败，请稍后重试'); });
+        return false;
+    }
+
+    loadExam();
 </script>
