@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>考试信息管理接口测试</title>
+    <style>
+        body { font-family: 微软雅黑; padding: 20px; line-height: 2; }
+        .box { width: 600px; padding: 20px; border: 1px solid #ccc; border-radius: 8px; margin-bottom: 20px; }
+        input { width: 250px; padding: 6px; margin: 5px 0; }
+        select { padding: 6px; margin: 5px 0; }
+        button { padding: 8px 18px; background: #409eff; color: #fff; border: none; border-radius: 4px; cursor: pointer; margin-right: 10px; }
+        .danger { background: #f56c6c; }
+        .success { background: #67c23a; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        .result { margin-top: 10px; padding: 10px; background: #f5f5f5; border-radius: 4px; white-space: pre-wrap; }
+        .tip { color: #909399; font-size: 14px; }
+    </style>
+</head>
+<body>
+<h2>考试信息管理接口测试页</h2>
+<p id="loginTip" style="color:#f56c6c;">
+    ⚠️ 正在检测登录状态...
+</p>
+
+<!-- 1. 考试列表 -->
+<div class="box">
+    <h3>1. 考试列表查询</h3>
+    <button onclick="loadList()">刷新列表</button>
+    <table id="examTable">
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>考试名称</th>
+            <th>开始时间</th>
+            <th>状态</th>
+            <th>操作</th>
+        </tr>
+        </thead>
+        <tbody id="examTbody"></tbody>
+    </table>
+</div>
+
+<!-- 2. 新增考试 -->
+<div class="box">
+    <h3>2. 新增考试</h3>
+    考试名称：<input type="text" id="addName" value="Java程序设计期末测试"><br>
+    开始时间：<input type="text" id="addTime" placeholder="格式：2026-11-15 14:30"><br>
+    考试时长(分钟)：<input type="text" id="addDuration" value="120"><br>
+    是否自动开启：
+    <select id="addAuto">
+        <option value="0">否</option>
+        <option value="1">是</option>
+    </select><br>
+    考试说明：<input type="text" id="addDesc" value="期末上机考试"><br>
+    <button onclick="addExam()">新增考试</button>
+    <div class="result" id="addResult"></div>
+</div>
+
+<!-- 3. 编辑考试 -->
+<div class="box">
+    <h3>3. 编辑考试</h3>
+    考试ID：<input type="text" id="editId" placeholder="填要修改的考试ID" readonly><br>
+    考试名称：<input type="text" id="editName"><br>
+    开始时间：<input type="text" id="editTime"><br>
+    考试时长(分钟)：<input type="text" id="editDuration"><br>
+    是否自动开启：
+    <select id="editAuto">
+        <option value="0">否</option>
+        <option value="1">是</option>
+    </select><br>
+    考试说明：<input type="text" id="editDesc"><br>
+    <button onclick="editExam()">提交修改</button>
+    <div class="result" id="editResult"></div>
+</div>
+
+<!-- 4. 操作区 -->
+<div class="box">
+    <h3>4. 考试操作（开启/结束/删除）</h3>
+    考试ID：<input type="text" id="optId" placeholder="填要操作的考试ID"><br>
+    <button class="success" onclick="startExam()">开启考试</button>
+    <button class="danger" onclick="endExam()">结束考试</button>
+    <button class="danger" onclick="deleteExam()">删除考试</button>
+    <div class="result" id="optResult"></div>
+</div>
+
+<script>
+    const base = '/exam-system/api/exam';
+
+    // 页面加载自动检测登录状态
+    fetch(base + '/list')
+        .then(res => res.json())
+        .then(data => {
+            const tip = document.getElementById('loginTip');
+            if (data.code === 200) {
+                tip.innerHTML = '✅ 已登录，可以正常使用';
+                tip.style.color = '#67c23a';
+            } else if (data.code === 401) {
+                tip.innerHTML = '⚠️ 检测到未登录，请先<a href="/exam-system/test.html" target="_blank">点我打开登录页</a>，登录成功后刷新本页面即可。';
+                tip.style.color = '#f56c6c';
+            } else {
+                tip.innerHTML = '⚠️ 接口返回异常：' + data.msg;
+                tip.style.color = '#e6a23c';
+            }
+        })
+        .catch(() => {
+            document.getElementById('loginTip').innerHTML = '⚠️ 接口请求失败，请检查服务是否启动';
+        });
+
+    // 加载列表
+    function loadList() {
+        fetch(base + '/list')
+            .then(res => res.json())
+            .then(data => {
+                const tbody = document.getElementById('examTbody');
+                tbody.innerHTML = '';
+                if (data.code === 200 && data.data) {
+                    data.data.forEach(item => {
+                        const statusMap = ['未开始', '进行中', '已结束', '已清理'];
+                        const statusText = statusMap[item.status] || '未知';
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                        <td>${item.id}</td>
+                        <td>${item.name}</td>
+                        <td>${formatTime(item.startTime) || '-'}</td>
+                        <td>${statusText}</td>
+                        <td>
+                            <button onclick='fillEdit(${JSON.stringify(item)})'>编辑</button>
+                        </td>
+                    `;
+                        tbody.appendChild(tr);
+                    });
+                }
+            });
+    }
+
+    // 格式化时间：把 Jackson 默认的数组格式转成标准字符串
+    function formatTime(time) {
+        if (!time) return '';
+        if (typeof time === 'string' && !time.includes(',')) return time;
+        // 处理 [2026,11,11,17,57] 这种格式
+        const arr = time.toString().split(',');
+        if (arr.length >= 5) {
+            const y = arr[0];
+            const m = arr[1].padStart(2, '0');
+            const d = arr[2].padStart(2, '0');
+            const h = arr[3].padStart(2, '0');
+            const min = arr[4].padStart(2, '0');
+            return `${y}-${m}-${d} ${h}:${min}`;
+        }
+        return time;
+    }
+
+    // 填充编辑表单（完整字段）
+    function fillEdit(exam) {
+        document.getElementById('editId').value = exam.id;
+        document.getElementById('editName').value = exam.name;
+        document.getElementById('editTime').value = formatTime(exam.startTime);
+        document.getElementById('editDuration').value = exam.duration || '';
+        document.getElementById('editAuto').value = exam.autoStart || 0;
+        document.getElementById('editDesc').value = exam.description || '';
+        document.getElementById('optId').value = exam.id;
+    }
+
+    // 新增考试
+    function addExam() {
+        const params = new URLSearchParams();
+        params.append('name', document.getElementById('addName').value);
+        params.append('startTime', document.getElementById('addTime').value);
+        params.append('autoStart', document.getElementById('addAuto').value);
+        params.append('duration', document.getElementById('addDuration').value);
+        params.append('description', document.getElementById('addDesc').value);
+
+        fetch(base + '/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: params
+        })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('addResult').textContent = JSON.stringify(data, null, 2);
+                loadList();
+            });
+    }
+
+    // 编辑考试（完整字段）
+    function editExam() {
+        const params = new URLSearchParams();
+        params.append('id', document.getElementById('editId').value);
+        params.append('name', document.getElementById('editName').value);
+        params.append('startTime', document.getElementById('editTime').value);
+        params.append('autoStart', document.getElementById('editAuto').value);
+        params.append('duration', document.getElementById('editDuration').value);
+        params.append('description', document.getElementById('editDesc').value);
+
+        fetch(base + '/edit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: params
+        })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('editResult').textContent = JSON.stringify(data, null, 2);
+                loadList();
+            });
+    }
+
+    // 开启考试
+    function startExam() {
+        const params = new URLSearchParams();
+        params.append('id', document.getElementById('optId').value);
+        fetch(base + '/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: params
+        })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('optResult').textContent = JSON.stringify(data, null, 2);
+                loadList();
+            });
+    }
+
+    // 结束考试
+    function endExam() {
+        const params = new URLSearchParams();
+        params.append('id', document.getElementById('optId').value);
+        fetch(base + '/end', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: params
+        })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('optResult').textContent = JSON.stringify(data, null, 2);
+                loadList();
+            });
+    }
+
+    // 删除考试
+    function deleteExam() {
+        if (!confirm('确定删除该考试吗？仅未开始的考试可删除')) return;
+        const params = new URLSearchParams();
+        params.append('id', document.getElementById('optId').value);
+        fetch(base + '/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: params
+        })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('optResult').textContent = JSON.stringify(data, null, 2);
+                loadList();
+            });
+    }
+
+    // 页面加载自动刷新列表
+    window.onload = loadList;
+</script>
+</body>
+</html>
