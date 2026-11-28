@@ -156,25 +156,31 @@ public class DBUtil {
 
     // 通用批量插入方法
     public static void executeBatch(String sql, java.util.List<Object[]> paramsList) throws SQLException {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        try {
-            conn = getConnection();
-            conn.setAutoCommit(false); // 开启事务，提高批量插入速度
-            pstmt = conn.prepareStatement(sql);
-            for (Object[] params : paramsList) {
-                for (int i = 0; i < params.length; i++) {
-                    pstmt.setObject(i + 1, params[i]);
+        // P2 规范修复：使用 try-with-resources 独立连接
+        try (Connection conn = getConnection()) {
+            // 记录原始的提交状态
+            boolean originalAutoCommit = conn.getAutoCommit();
+            try {
+                conn.setAutoCommit(false); // 开启事务，提高批量插入速度
+                try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+                    for (Object[] params : paramsList) {
+                        for (int i = 0; i < params.length; i++) {
+                            pstmt.setObject(i + 1, params[i]);
+                        }
+                        pstmt.addBatch();
+                    }
+                    pstmt.executeBatch();
                 }
-                pstmt.addBatch();
+                conn.commit(); // 提交事务
+            } catch (SQLException e) {
+                if (conn != null) {
+                    try { conn.rollback(); } catch (SQLException ex) { ex.printStackTrace(); }
+                }
+                throw e; // 异常抛出
+            } finally {
+                // 恢复原始状态，防止污染连接池
+                conn.setAutoCommit(originalAutoCommit);
             }
-            pstmt.executeBatch();
-            conn.commit(); // 提交事务
-        } catch (SQLException e) {
-            if (conn != null) conn.rollback(); // 出现异常回滚
-            throw e;
-        } finally {
-            close(pstmt, conn);
         }
     }
 }

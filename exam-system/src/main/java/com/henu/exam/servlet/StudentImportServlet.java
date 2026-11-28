@@ -1,6 +1,7 @@
 package com.henu.exam.servlet;
 
 import com.henu.exam.service.StudentService;
+import com.henu.exam.util.JsonUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.MultipartConfig;
 import jakarta.servlet.annotation.WebServlet;
@@ -11,42 +12,51 @@ import jakarta.servlet.http.Part;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
 
-@WebServlet("/api/student/import")
-@MultipartConfig // 告诉 Tomcat，这个接口接收文件上传
+// 1. 修改路径：加上 /exam
+//@WebServlet("/api/exam/student/import")
+//@MultipartConfig
 public class StudentImportServlet extends HttpServlet {
     private StudentService studentService = new StudentService();
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        // 设置响应格式为 JSON，并支持中文
         resp.setContentType("application/json;charset=UTF-8");
+        Map<String, Object> result = new HashMap<>();
 
         try {
-            // 1. 获取前端传来的考试ID
             Integer examId = Integer.parseInt(req.getParameter("examId"));
-
-            // 2. 获取前端上传的 Excel 文件
             Part filePart = req.getPart("file");
+
             if (filePart == null || filePart.getSize() == 0) {
-                resp.getWriter().write("{\"code\":400, \"msg\":\"未选择文件\"}");
+                result.put("code", 400);
+                result.put("msg", "未选择文件");
+                resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
                 return;
             }
 
-            // 3. 将文件流交给你的 Service 层处理（底层调用你的 ExcelUtil）
             try (InputStream in = filePart.getInputStream()) {
-                StudentService.ImportResult result = studentService.importStudents(examId, in);
+                StudentService.ImportResult importResult = studentService.importStudents(examId, in);
 
-                // 4. 返回导入结果 JSON 给前端
-                String json = String.format(
-                        "{\"code\":200, \"msg\":\"导入完成\", \"data\":{\"success\":%d, \"duplicate\":%d, \"invalid\":%d}}",
-                        result.successCount, result.duplicateCount, result.invalidCount
-                );
-                resp.getWriter().write(json);
+                // 2. 使用 JsonUtil 组装返回数据，拒绝手拼
+                result.put("code", 200);
+                result.put("msg", "导入完成");
+                Map<String, Integer> data = new HashMap<>();
+                data.put("success", importResult.successCount);
+                data.put("duplicate", importResult.duplicateCount);
+                data.put("invalid", importResult.invalidCount);
+                result.put("data", data);
+
+                resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
             }
         } catch (Exception e) {
+            // 3. 规范异常输出：控制台打印详细堆栈，前端只给友好提示
             e.printStackTrace();
-            resp.getWriter().write("{\"code\":500, \"msg\":\"导入失败：" + e.getMessage() + "\"}");
+            result.put("code", 500);
+            result.put("msg", "系统繁忙，请稍后重试");
+            resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
         }
     }
 }

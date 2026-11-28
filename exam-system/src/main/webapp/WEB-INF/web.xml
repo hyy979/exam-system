@@ -4,6 +4,9 @@
          xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
          version="6.0">
 
+    <!-- 组长要求：防止扫包漏掉，强制禁用非绝对排序的扫描 -->
+    <absolute-ordering />
+
     <!-- ========== 1. 监听器（最先加载） ========== -->
     <!-- 项目启动监听器：初始化默认管理员 -->
     <listener>
@@ -32,8 +35,8 @@
     </filter-mapping>
 
     <!-- ========== 3. Servlet 接口（按功能分组） ========== -->
+
     <!-- 3.1 用户相关接口 -->
-    <!-- 登录接口 -->
     <servlet>
         <servlet-name>LoginServlet</servlet-name>
         <servlet-class>com.henu.exam.servlet.LoginServlet</servlet-class>
@@ -43,7 +46,6 @@
         <url-pattern>/api/login</url-pattern>
     </servlet-mapping>
 
-    <!-- 注销接口 -->
     <servlet>
         <servlet-name>LogoutServlet</servlet-name>
         <servlet-class>com.henu.exam.servlet.LogoutServlet</servlet-class>
@@ -53,7 +55,6 @@
         <url-pattern>/api/logout</url-pattern>
     </servlet-mapping>
 
-    <!-- 修改密码接口 -->
     <servlet>
         <servlet-name>UpdatePasswordServlet</servlet-name>
         <servlet-class>com.henu.exam.servlet.UpdatePasswordServlet</servlet-class>
@@ -64,7 +65,6 @@
     </servlet-mapping>
 
     <!-- 3.2 考试管理相关接口 -->
-    <!-- 考试列表 -->
     <servlet>
         <servlet-name>ExamListServlet</servlet-name>
         <servlet-class>com.henu.exam.servlet.ExamListServlet</servlet-class>
@@ -74,7 +74,6 @@
         <url-pattern>/api/exam/list</url-pattern>
     </servlet-mapping>
 
-    <!-- 新增考试 -->
     <servlet>
         <servlet-name>ExamAddServlet</servlet-name>
         <servlet-class>com.henu.exam.servlet.ExamAddServlet</servlet-class>
@@ -84,7 +83,6 @@
         <url-pattern>/api/exam/add</url-pattern>
     </servlet-mapping>
 
-    <!-- 编辑考试 -->
     <servlet>
         <servlet-name>ExamEditServlet</servlet-name>
         <servlet-class>com.henu.exam.servlet.ExamEditServlet</servlet-class>
@@ -94,7 +92,6 @@
         <url-pattern>/api/exam/edit</url-pattern>
     </servlet-mapping>
 
-    <!-- 删除考试 -->
     <servlet>
         <servlet-name>ExamDeleteServlet</servlet-name>
         <servlet-class>com.henu.exam.servlet.ExamDeleteServlet</servlet-class>
@@ -104,7 +101,6 @@
         <url-pattern>/api/exam/delete</url-pattern>
     </servlet-mapping>
 
-    <!-- 开启考试 -->
     <servlet>
         <servlet-name>ExamStartServlet</servlet-name>
         <servlet-class>com.henu.exam.servlet.ExamStartServlet</servlet-class>
@@ -114,7 +110,6 @@
         <url-pattern>/api/exam/start</url-pattern>
     </servlet-mapping>
 
-    <!-- 结束考试 -->
     <servlet>
         <servlet-name>ExamEndServlet</servlet-name>
         <servlet-class>com.henu.exam.servlet.ExamEndServlet</servlet-class>
@@ -122,6 +117,43 @@
     <servlet-mapping>
         <servlet-name>ExamEndServlet</servlet-name>
         <url-pattern>/api/exam/end</url-pattern>
+    </servlet-mapping>
+
+    <!-- ========== 3.3 学生与答卷相关接口（你新增的） ========== -->
+
+    <!-- 学生导入 Servlet（注意：这里必须配 multipart-config，否则文件上传报错） -->
+    <servlet>
+        <servlet-name>StudentImportServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.StudentImportServlet</servlet-class>
+        <multipart-config>
+            <max-file-size>52428800</max-file-size> <!-- 50MB -->
+            <max-request-size>52428800</max-request-size>
+            <file-size-threshold>0</file-size-threshold>
+        </multipart-config>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>StudentImportServlet</servlet-name>
+        <url-pattern>/api/exam/student/import</url-pattern>
+    </servlet-mapping>
+
+    <!-- 学生管理 Servlet -->
+    <servlet>
+        <servlet-name>StudentServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.StudentServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>StudentServlet</servlet-name>
+        <url-pattern>/api/exam/student/manage</url-pattern>
+    </servlet-mapping>
+
+    <!-- 答卷下载 Servlet -->
+    <servlet>
+        <servlet-name>SubmissionDownloadServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.SubmissionDownloadServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>SubmissionDownloadServlet</servlet-name>
+        <url-pattern>/api/exam/submission/download</url-pattern>
     </servlet-mapping>
 
     <!-- ========== 4. 欢迎页 ========== -->

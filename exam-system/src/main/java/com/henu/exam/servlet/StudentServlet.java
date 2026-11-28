@@ -2,6 +2,7 @@ package com.henu.exam.servlet;
 
 import com.henu.exam.entity.Student;
 import com.henu.exam.service.StudentService;
+import com.henu.exam.util.JsonUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -9,9 +10,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
-@WebServlet("/api/student/manage")
+// 1. 修改路径：加上 /exam
+//@WebServlet("/api/exam/student/manage")
 public class StudentServlet extends HttpServlet {
     private StudentService studentService = new StudentService();
 
@@ -19,41 +23,39 @@ public class StudentServlet extends HttpServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         resp.setContentType("application/json;charset=UTF-8");
         String action = req.getParameter("action");
+        Map<String, Object> result = new HashMap<>();
 
         try {
             if ("list".equals(action)) {
-                // 查询列表
                 Integer examId = Integer.parseInt(req.getParameter("examId"));
                 List<Student> list = studentService.listStudents(examId);
 
-                // 为了简单，手动拼装 JSON 数组返回（正式项目一般用 Gson/Jackson）
-                StringBuilder json = new StringBuilder("{\"code\":200, \"data\":[");
-                for (int i = 0; i < list.size(); i++) {
-                    Student s = list.get(i);
-                    json.append(String.format("{\"id\":%d, \"studentNo\":\"%s\", \"name\":\"%s\", \"className\":\"%s\"}",
-                            s.getId(), s.getStudentNo(), s.getName(), s.getClassName()));
-                    if (i < list.size() - 1) json.append(",");
-                }
-                json.append("]}");
-                resp.getWriter().write(json.toString());
+                result.put("code", 200);
+                result.put("data", list); // Jackson 会自动把 List 转成 JSON 数组
+                resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
 
             } else if ("delete".equals(action)) {
-                // 删除单个学生
                 Integer id = Integer.parseInt(req.getParameter("id"));
                 studentService.deleteStudent(id);
-                resp.getWriter().write("{\"code\":200, \"msg\":\"删除成功\"}");
+
+                result.put("code", 200);
+                result.put("msg", "删除成功");
+                resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
             }
         } catch (Exception e) {
             e.printStackTrace();
-            resp.getWriter().write("{\"code\":500, \"msg\":\"" + e.getMessage() + "\"}");
+            result.put("code", 500);
+            result.put("msg", "系统繁忙，请稍后重试");
+            resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
         }
     }
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         resp.setContentType("application/json;charset=UTF-8");
+        Map<String, Object> result = new HashMap<>();
+
         try {
-            // 单个添加学生
             Integer examId = Integer.parseInt(req.getParameter("examId"));
             String studentNo = req.getParameter("studentNo");
             String name = req.getParameter("name");
@@ -66,10 +68,19 @@ public class StudentServlet extends HttpServlet {
             s.setClassName(className);
 
             studentService.addSingleStudent(s);
-            resp.getWriter().write("{\"code\":200, \"msg\":\"添加成功\"}");
+            result.put("code", 200);
+            result.put("msg", "添加成功");
+            resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
         } catch (Exception e) {
             e.printStackTrace();
-            resp.getWriter().write("{\"code\":500, \"msg\":\"" + e.getMessage() + "\"}");
+            result.put("code", 500);
+            // 注意这里：如果是自己抛的业务异常（比如学号已存在），可以把异常消息放出来；如果是系统异常则隐藏
+            if (e.getMessage() != null && e.getMessage().contains("已在当前考试")) {
+                result.put("msg", e.getMessage());
+            } else {
+                result.put("msg", "系统繁忙，请稍后重试");
+            }
+            resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
         }
     }
 }

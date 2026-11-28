@@ -57,27 +57,31 @@ public class ExcelUtil {
         return list;
     }
 
-    /**
-     * 生成 .xls 格式的导出文件
-     */
-    public static void writeSubmissionExcel(OutputStream out, List<String[]> rows) throws Exception {
+
+    // 导出提交信息 (适配 SubmissionRow 对象)
+    public static void writeSubmissionExcel(OutputStream out, List<SubmissionRow> rows) throws Exception {
         Workbook wb = new HSSFWorkbook();
         Sheet sheet = wb.createSheet("提交信息");
 
         // 写表头
         Row header = sheet.createRow(0);
-        String[] cols = {"班级","学号","姓名","是否已登录","登录IP","是否已提交","最后提交时间","提交文件名"};
+        String[] cols = {"班级", "学号", "姓名", "是否已登录", "登录IP", "是否已提交", "最后提交时间", "提交文件名"};
         for (int i = 0; i < cols.length; i++) {
             header.createCell(i).setCellValue(cols[i]);
         }
 
         // 写数据
         int r = 1;
-        for (String[] row : rows) {
+        for (SubmissionRow rowData : rows) {
             Row rr = sheet.createRow(r++);
-            for (int j = 0; j < row.length; j++) {
-                rr.createCell(j).setCellValue(row[j]);
-            }
+            rr.createCell(0).setCellValue(rowData.getClassName());
+            rr.createCell(1).setCellValue(rowData.getStudentNo());
+            rr.createCell(2).setCellValue(rowData.getName());
+            rr.createCell(3).setCellValue(rowData.isLogged() ? "是" : "否");
+            rr.createCell(4).setCellValue(rowData.getIp());
+            rr.createCell(5).setCellValue(rowData.isSubmitted() ? "是" : "否");
+            rr.createCell(6).setCellValue(rowData.getLastSubmitTime());
+            rr.createCell(7).setCellValue(rowData.getFileName());
         }
         wb.write(out);
         wb.close();

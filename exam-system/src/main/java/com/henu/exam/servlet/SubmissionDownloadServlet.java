@@ -1,50 +1,82 @@
 package com.henu.exam.servlet;
 
+import com.henu.exam.dao.ExamDao;
+import com.henu.exam.entity.User;
 import com.henu.exam.service.SubmissionService;
+import com.henu.exam.util.JsonUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.HashMap;
+import java.util.Map;
 
-@WebServlet("/api/submission/download")
+//@WebServlet("/api/exam/submission/download")
 public class SubmissionDownloadServlet extends HttpServlet {
     private SubmissionService submissionService = new SubmissionService();
+    private ExamDao examDao = new ExamDao();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        try {
-            Integer examId = Integer.parseInt(req.getParameter("examId"));
-            String type = req.getParameter("type"); // 前端传 type=zip 或 type=excel
+        resp.setContentType("application/json;charset=UTF-8");
+        Map<String, Object> result = new HashMap<>();
 
-            // 1. 动态获取当前服务器（Tomcat）的临时目录
+        try {
+            // 1. 权限校验：防止学生越权
+            HttpSession session = req.getSession(false);
+            if (session == null || session.getAttribute("loginUser") == null) {
+                result.put("code", 401);
+                result.put("msg", "未登录");
+                resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
+                return;
+            }
+
+            User loginUser = (User) session.getAttribute("loginUser");
+            // 假设 role 为 1是教师，2是管理员，0是学生
+            if (loginUser.getRole() != null && loginUser.getRole() == 0) {
+                result.put("code", 403);
+                result.put("msg", "无权限下载");
+                resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
+                return;
+            }
+
+            Integer examId = Integer.parseInt(req.getParameter("examId"));
+            String type = req.getParameter("type");
+
+            // 2. 动态获取临时目录
             File tempDir = (File) getServletContext().getAttribute("jakarta.servlet.context.tempdir");
             if (tempDir == null) {
                 tempDir = new File(System.getProperty("java.io.tmpdir"));
             }
 
-            // 2. 动态获取原始上传文件的目录：直接取当前 Web 应用下的 /upload 目录
-            // 这样无论谁电脑上运行项目，它都会自动适配
-            String baseUploadPath = getServletContext().getRealPath("/upload");
-
-            // 如果目录不存在，通常说明还没有文件上传过，或可以提前创建一下
-            File uploadDir = new File(baseUploadPath);
-            if (!uploadDir.exists()) {
-                uploadDir.mkdirs();
+            // 3. 统一路径：解决 P0-5 问题
+            String baseUploadPath;
+            String os = System.getProperty("os.name").toLowerCase();
+            if (os.contains("win")) {
+                baseUploadPath = "D:/data/ExamData/testdata/exam_upload"; // 本地测试
+            } else {
+                baseUploadPath = "/opt/exam_data/upload"; // 云服务器
             }
 
             if ("zip".equals(type)) {
                 File zipFile = submissionService.packAllSubmissions(examId, tempDir, baseUploadPath);
                 if (zipFile == null || !zipFile.exists()) {
-                    resp.setContentType("application/json;charset=UTF-8");
-                    resp.getWriter().write("{\"code\":404, \"msg\":\"暂无学生提交文件\"}");
+                    result.put("code", 404);
+                    result.put("msg", "暂无学生提交文件");
+                    resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
                     return;
                 }
+
+                // 4. P0-4 解决：打包成功后设置 paper_downloaded=1
+                examDao.updatePaperDownloaded(examId);
+
                 resp.setContentType("application/zip");
                 resp.setHeader("Content-Disposition", "attachment; filename=\"exam_" + examId + "_all.zip\"");
                 sendFileToBrowser(zipFile, resp.getOutputStream());
@@ -53,17 +85,18 @@ public class SubmissionDownloadServlet extends HttpServlet {
                 resp.setContentType("application/vnd.ms-excel");
                 resp.setHeader("Content-Disposition", "attachment; filename=\"exam_" + examId + "_info.xls\"");
                 submissionService.exportSubmissionInfo(examId, resp.getOutputStream());
-
             } else {
-                resp.setContentType("application/json;charset=UTF-8");
-                resp.getWriter().write("{\"code\":400, \"msg\":\"参数错误，请指定 type=zip 或 type=excel\"}");
+                result.put("code", 400);
+                result.put("msg", "参数错误");
+                resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
             }
 
         } catch (Exception e) {
             e.printStackTrace();
             if (!resp.isCommitted()) {
-                resp.setContentType("application/json;charset=UTF-8");
-                resp.getWriter().write("{\"code\":500, \"msg\":\"下载失败：" + e.getMessage() + "\"}");
+                result.put("code", 500);
+                result.put("msg", "系统繁忙，请稍后重试");
+                resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
             }
         }
     }
