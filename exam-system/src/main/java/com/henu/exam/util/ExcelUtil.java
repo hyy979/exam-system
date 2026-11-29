@@ -5,19 +5,15 @@ import org.apache.poi.ss.usermodel.*;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 public class ExcelUtil {
 
     /**
-     * 读取 Excel 并实现字段校验与去重
+     * 读取 Excel（纯解析，不校验、不去重，全部交给 Service 处理统计）
      */
     public static List<StudentRow> readStudentExcel(InputStream in) throws Exception {
         List<StudentRow> list = new ArrayList<>();
-        Set<String> seenStudentNos = new HashSet<>(); // 用于去重
-
         Workbook wb = new HSSFWorkbook(in);
         Sheet sheet = wb.getSheetAt(0);
 
@@ -30,23 +26,7 @@ public class ExcelUtil {
             String name = getCellString(row.getCell(1));
             String cls = getCellString(row.getCell(2));
 
-            // 1. 字段校验：如果学号或姓名为空，直接跳过这行
-            if (no == null || no.trim().isEmpty() || name == null || name.trim().isEmpty()) {
-                continue;
-            }
-
-            no = no.trim();
-            name = name.trim();
-            cls = cls == null ? "" : cls.trim();
-
-            // 2. 重复学号去重：如果学号已经存在，跳过
-            if (seenStudentNos.contains(no)) {
-                System.out.println("发现重复学号，已忽略：" + no);
-                continue;
-            }
-            seenStudentNos.add(no);
-
-            // 3. 封装并加入列表（这就是用刚才那个纸箱的地方）
+            // 直接封装并加入列表，哪怕它是空的或者是重复的
             StudentRow sr = new StudentRow();
             sr.setStudentNo(no);
             sr.setName(name);

@@ -1,10 +1,10 @@
 package com.henu.exam.servlet;
 
+import com.henu.exam.exception.BusinessException;
 import com.henu.exam.service.StudentService;
+import com.henu.exam.util.AuthUtil;
 import com.henu.exam.util.JsonUtil;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.annotation.MultipartConfig;
-import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -15,9 +15,6 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 
-// 1. 修改路径：加上 /exam
-//@WebServlet("/api/exam/student/import")
-//@MultipartConfig
 public class StudentImportServlet extends HttpServlet {
     private StudentService studentService = new StudentService();
 
@@ -25,6 +22,14 @@ public class StudentImportServlet extends HttpServlet {
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         resp.setContentType("application/json;charset=UTF-8");
         Map<String, Object> result = new HashMap<>();
+
+        // 1. 统一权限校验
+        if (!AuthUtil.isStaff(req.getSession(false))) {
+            result.put("code", 403);
+            result.put("msg", "无权限访问");
+            resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
+            return;
+        }
 
         try {
             Integer examId = Integer.parseInt(req.getParameter("examId"));
@@ -40,7 +45,6 @@ public class StudentImportServlet extends HttpServlet {
             try (InputStream in = filePart.getInputStream()) {
                 StudentService.ImportResult importResult = studentService.importStudents(examId, in);
 
-                // 2. 使用 JsonUtil 组装返回数据，拒绝手拼
                 result.put("code", 200);
                 result.put("msg", "导入完成");
                 Map<String, Integer> data = new HashMap<>();
@@ -51,8 +55,13 @@ public class StudentImportServlet extends HttpServlet {
 
                 resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
             }
+        } catch (BusinessException e) {
+            // 2. 业务异常单独捕获（如：考试已开始，禁止导入），返回 400 和具体原因
+            result.put("code", 400);
+            result.put("msg", e.getMessage());
+            resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
         } catch (Exception e) {
-            // 3. 规范异常输出：控制台打印详细堆栈，前端只给友好提示
+            // 3. 系统异常，返回 500 并隐藏堆栈
             e.printStackTrace();
             result.put("code", 500);
             result.put("msg", "系统繁忙，请稍后重试");

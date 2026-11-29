@@ -1,24 +1,26 @@
 package com.henu.exam.servlet;
 
 import com.henu.exam.dao.ExamDao;
-import com.henu.exam.entity.User;
+import com.henu.exam.entity.Exam;
+import com.henu.exam.exception.BusinessException;
 import com.henu.exam.service.SubmissionService;
+import com.henu.exam.util.AuthUtil;
 import com.henu.exam.util.JsonUtil;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Properties;
 
-//@WebServlet("/api/exam/submission/download")
+// 删除 @WebServlet 注释
 public class SubmissionDownloadServlet extends HttpServlet {
     private SubmissionService submissionService = new SubmissionService();
     private ExamDao examDao = new ExamDao();
@@ -29,20 +31,10 @@ public class SubmissionDownloadServlet extends HttpServlet {
         Map<String, Object> result = new HashMap<>();
 
         try {
-            // 1. 权限校验：防止学生越权
-            HttpSession session = req.getSession(false);
-            if (session == null || session.getAttribute("loginUser") == null) {
-                result.put("code", 401);
-                result.put("msg", "未登录");
-                resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
-                return;
-            }
-
-            User loginUser = (User) session.getAttribute("loginUser");
-            // 假设 role 为 1是教师，2是管理员，0是学生
-            if (loginUser.getRole() != null && loginUser.getRole() == 0) {
+            // 1. 统一权限校验
+            if (!AuthUtil.isStaff(req.getSession(false))) {
                 result.put("code", 403);
-                result.put("msg", "无权限下载");
+                result.put("msg", "无权限访问");
                 resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
                 return;
             }
@@ -50,20 +42,21 @@ public class SubmissionDownloadServlet extends HttpServlet {
             Integer examId = Integer.parseInt(req.getParameter("examId"));
             String type = req.getParameter("type");
 
-            // 2. 动态获取临时目录
-            File tempDir = (File) getServletContext().getAttribute("jakarta.servlet.context.tempdir");
-            if (tempDir == null) {
-                tempDir = new File(System.getProperty("java.io.tmpdir"));
+            // 2. 校验考试状态（必须已结束）
+            Exam exam = examDao.getById(examId);
+            if (exam == null || exam.getStatus() != 2) {
+                throw new BusinessException("考试未结束，暂不可导出答卷");
             }
 
-            // 3. 统一路径：解决 P0-5 问题
-            String baseUploadPath;
-            String os = System.getProperty("os.name").toLowerCase();
-            if (os.contains("win")) {
-                baseUploadPath = "D:/data/ExamData/testdata/exam_upload"; // 本地测试
-            } else {
-                baseUploadPath = "/opt/exam_data/upload"; // 云服务器
+            File tempDir = (File) getServletContext().getAttribute("jakarta.servlet.context.tempdir");
+            if (tempDir == null) tempDir = new File(System.getProperty("java.io.tmpdir"));
+
+            // 3. 从 db.properties 读路径
+            Properties prop = new Properties();
+            try (InputStream is = this.getClass().getClassLoader().getResourceAsStream("db.properties")) {
+                prop.load(is);
             }
+            String baseUploadPath = prop.getProperty("upload.base_path");
 
             if ("zip".equals(type)) {
                 File zipFile = submissionService.packAllSubmissions(examId, tempDir, baseUploadPath);
@@ -74,12 +67,16 @@ public class SubmissionDownloadServlet extends HttpServlet {
                     return;
                 }
 
-                // 4. P0-4 解决：打包成功后设置 paper_downloaded=1
-                examDao.updatePaperDownloaded(examId);
-
                 resp.setContentType("application/zip");
                 resp.setHeader("Content-Disposition", "attachment; filename=\"exam_" + examId + "_all.zip\"");
-                sendFileToBrowser(zipFile, resp.getOutputStream());
+
+                // 4. 成功发给浏览器后，再标记已下载，并清理临时 ZIP
+                try {
+                    sendFileToBrowser(zipFile, resp.getOutputStream());
+                    examDao.updatePaperDownloaded(examId);
+                } finally {
+                    if (zipFile.exists()) zipFile.delete(); // 删掉临时文件
+                }
 
             } else if ("excel".equals(type)) {
                 resp.setContentType("application/vnd.ms-excel");
@@ -91,13 +88,16 @@ public class SubmissionDownloadServlet extends HttpServlet {
                 resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
             }
 
+        } catch (BusinessException e) {
+            // 业务异常返回 400 + 原话
+            result.put("code", 400);
+            result.put("msg", e.getMessage());
+            if (!resp.isCommitted()) resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
         } catch (Exception e) {
             e.printStackTrace();
-            if (!resp.isCommitted()) {
-                result.put("code", 500);
-                result.put("msg", "系统繁忙，请稍后重试");
-                resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
-            }
+            result.put("code", 500);
+            result.put("msg", "系统繁忙，请稍后重试");
+            if (!resp.isCommitted()) resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
         }
     }
 
@@ -105,9 +105,7 @@ public class SubmissionDownloadServlet extends HttpServlet {
         try (FileInputStream fis = new FileInputStream(file)) {
             byte[] buffer = new byte[8192];
             int len;
-            while ((len = fis.read(buffer)) != -1) {
-                out.write(buffer, 0, len);
-            }
+            while ((len = fis.read(buffer)) != -1) out.write(buffer, 0, len);
             out.flush();
         }
     }

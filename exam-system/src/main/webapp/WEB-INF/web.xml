@@ -4,9 +4,6 @@
          xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
          version="6.0">
 
-    <!-- 组长要求：防止扫包漏掉，强制禁用非绝对排序的扫描 -->
-    <absolute-ordering />
-
     <!-- ========== 1. 监听器（最先加载） ========== -->
     <!-- 项目启动监听器：初始化默认管理员 -->
     <listener>
@@ -119,14 +116,12 @@
         <url-pattern>/api/exam/end</url-pattern>
     </servlet-mapping>
 
-    <!-- ========== 3.3 学生与答卷相关接口（你新增的） ========== -->
-
-    <!-- 学生导入 Servlet（注意：这里必须配 multipart-config，否则文件上传报错） -->
+    <!-- ========== 3.3 学生与答卷相关接口 ========== -->
     <servlet>
         <servlet-name>StudentImportServlet</servlet-name>
         <servlet-class>com.henu.exam.servlet.StudentImportServlet</servlet-class>
         <multipart-config>
-            <max-file-size>52428800</max-file-size> <!-- 50MB -->
+            <max-file-size>52428800</max-file-size>
             <max-request-size>52428800</max-request-size>
             <file-size-threshold>0</file-size-threshold>
         </multipart-config>
@@ -136,7 +131,6 @@
         <url-pattern>/api/exam/student/import</url-pattern>
     </servlet-mapping>
 
-    <!-- 学生管理 Servlet -->
     <servlet>
         <servlet-name>StudentServlet</servlet-name>
         <servlet-class>com.henu.exam.servlet.StudentServlet</servlet-class>
@@ -146,7 +140,6 @@
         <url-pattern>/api/exam/student/manage</url-pattern>
     </servlet-mapping>
 
-    <!-- 答卷下载 Servlet -->
     <servlet>
         <servlet-name>SubmissionDownloadServlet</servlet-name>
         <servlet-class>com.henu.exam.servlet.SubmissionDownloadServlet</servlet-class>
