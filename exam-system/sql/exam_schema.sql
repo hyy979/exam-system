@@ -11,7 +11,7 @@
  Target Server Version : 80044 (8.0.44)
  File Encoding         : 65001
 
- Date: 17/11/2026 17:14:53
+ Date: 01/12/2026 15:20:45
 */
 
 SET NAMES utf8mb4;
@@ -122,6 +122,7 @@ CREATE TABLE `submission`  (
   `file_size` bigint NOT NULL DEFAULT 0 COMMENT '文件大小（字节）',
   `submit_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '最后提交时间',
   `ip_address` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '提交IP',
+  `score` decimal(5, 1) NULL DEFAULT NULL COMMENT '成绩，NULL 表示未批改',
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `uk_exam_student`(`exam_id` ASC, `student_id` ASC) USING BTREE,
   INDEX `idx_exam_id`(`exam_id` ASC) USING BTREE
@@ -162,7 +163,7 @@ CREATE TABLE `user`  (
   `username` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '登录用户名/工号',
   `password` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '密码（MD5加密）',
   `name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '真实姓名',
-  `role` tinyint NOT NULL DEFAULT 1 COMMENT '角色：1-教师 2-管理员',
+  `role` tinyint NOT NULL DEFAULT 2 COMMENT '角色：1-管理员 2-教师（学生不入本表，会话中临时 role=3）',
   `is_admin` tinyint NOT NULL DEFAULT 0 COMMENT '是否管理员：0-否 1-是',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',

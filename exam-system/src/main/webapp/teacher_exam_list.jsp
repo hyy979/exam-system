@@ -7,10 +7,13 @@
         return;
     }
     Integer role = loginUser.getRole();
-    if (role == null || (role != 1 && role != 2)) {
+    Integer isAdmin = loginUser.getIsAdmin();
+    boolean isStaff = (role != null && role == 2) || (isAdmin != null && isAdmin == 1);
+    if (!isStaff) {
         response.sendRedirect(request.getContextPath() + "/teacher_login.jsp");
         return;
     }
+
     request.setAttribute("pageTitle", "上机考试管理");
     request.setAttribute("contentPage", "teacher_exam_list_body.jsp");
 %>
