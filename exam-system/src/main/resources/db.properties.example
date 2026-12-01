@@ -3,3 +3,4 @@ jdbc.url=jdbc:mysql://localhost:3306/exam_system?useUnicode=true&characterEncodi
 jdbc.username=root
 # 密码只在本地填写，不要提交到仓库
 jdbc.password=your_local_password
+upload.base_path=./upload
