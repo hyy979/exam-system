@@ -155,6 +155,20 @@ public class ExamDao {
         }
     }
 
+    // 更新试卷下载状态（P0-4 阻断项要求）
+    public int updatePaperDownloaded(Integer id) throws SQLException {
+        String sql = "update exam set paper_downloaded = 1 where id = ?";
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        try {
+            conn = DBUtil.getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setInt(1, id);
+            return pstmt.executeUpdate();
+        } finally {
+            DBUtil.close(pstmt, conn);
+        }
+    }
     // 结束考试：更新状态+记录实际结束时间
     public int endExam(Integer id) throws SQLException {
         String sql = "update exam set status=2, actual_end_time=? where id=?";

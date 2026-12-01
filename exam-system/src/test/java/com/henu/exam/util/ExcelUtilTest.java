@@ -65,7 +65,7 @@ public class ExcelUtilTest {
         File file = createExcel("dup.xls", new String[][]{{"2023001", "张三", "计科1班"}, {"2023001", "张三2", "计科2班"}});
         try (InputStream in = new FileInputStream(file)) {
             List<StudentRow> list = ExcelUtil.readStudentExcel(in);
-            assertEquals(1, list.size()); // 去重后只剩 1 个
+            assertEquals(2, list.size(), "ExcelUtil 现在只负责解析，去重交给 Service，所以应返回 2 条");
         }
     }
 

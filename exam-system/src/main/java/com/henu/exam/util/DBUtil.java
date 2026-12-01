@@ -123,4 +123,64 @@ public class DBUtil {
             close(rs, pstmt, conn);
         }
     }
+    // 通用查询方法，返回多条记录（List<Map>形式）
+    public static java.util.List<Map<String, Object>> queryList(String sql, Object... params) throws SQLException {
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        java.util.List<Map<String, Object>> list = new java.util.ArrayList<>();
+        try {
+            conn = getConnection();
+            pstmt = conn.prepareStatement(sql);
+            for (int i = 0; i < params.length; i++) {
+                pstmt.setObject(i + 1, params[i]);
+            }
+            rs = pstmt.executeQuery();
+            ResultSetMetaData metaData = rs.getMetaData();
+            int columnCount = metaData.getColumnCount();
+
+            while (rs.next()) {
+                Map<String, Object> row = new HashMap<>();
+                for (int i = 1; i <= columnCount; i++) {
+                    String columnName = metaData.getColumnLabel(i);
+                    Object value = rs.getObject(i);
+                    row.put(columnName, value);
+                }
+                list.add(row);
+            }
+            return list;
+        } finally {
+            close(rs, pstmt, conn);
+        }
+    }
+
+    // 通用批量插入方法
+    public static void executeBatch(String sql, java.util.List<Object[]> paramsList) throws SQLException {
+        // P2 规范修复：使用 try-with-resources 独立连接
+        try (Connection conn = getConnection()) {
+            // 记录原始的提交状态
+            boolean originalAutoCommit = conn.getAutoCommit();
+            try {
+                conn.setAutoCommit(false); // 开启事务，提高批量插入速度
+                try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+                    for (Object[] params : paramsList) {
+                        for (int i = 0; i < params.length; i++) {
+                            pstmt.setObject(i + 1, params[i]);
+                        }
+                        pstmt.addBatch();
+                    }
+                    pstmt.executeBatch();
+                }
+                conn.commit(); // 提交事务
+            } catch (SQLException e) {
+                if (conn != null) {
+                    try { conn.rollback(); } catch (SQLException ex) { ex.printStackTrace(); }
+                }
+                throw e; // 异常抛出
+            } finally {
+                // 恢复原始状态，防止污染连接池
+                conn.setAutoCommit(originalAutoCommit);
+            }
+        }
+    }
 }
