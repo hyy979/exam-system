@@ -8,7 +8,7 @@ public class User {
     private String username;
     private String password;
     private String name;
-    private Integer role; // 1-管理员 2-教师
+    private Integer role; // 1-管理员 2-教师 （学生不入本表，会话中临时 role=3）
     private Integer isAdmin; // 0-否 1-超级管理员
     private LocalDateTime createTime;
     private LocalDateTime updateTime;

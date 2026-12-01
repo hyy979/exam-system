@@ -46,10 +46,7 @@ public class LoginServlet extends HttpServlet {
             session.setAttribute("loginUser", user);
             session.setMaxInactiveInterval(3600); // 1小时过期
 
-            out.write("{\"code\":200,\"msg\":\"登录成功\",\"data\":{\"id\":" + user.getId() +
-                    ",\"username\":\"" + user.getUsername() +
-                    "\",\"name\":\"" + user.getName() +
-                    "\",\"role\":" + user.getRole() + "}}");
+            out.write("{\"code\":200,\"msg\":\"登录成功\",\"data\":{\"username\":\""+user.getUsername()+"\",\"name\":\""+user.getName()+"\",\"role\":"+user.getRole()+",\"isAdmin\":"+user.getIsAdmin()+"}}");
 
         } catch (Exception e) {
             out.write("{\"code\":500,\"msg\":\"登录异常：" + e.getMessage() + "\"}");

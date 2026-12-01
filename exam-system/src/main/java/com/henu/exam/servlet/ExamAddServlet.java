@@ -1,5 +1,5 @@
 package com.henu.exam.servlet;
-
+import com.henu.exam.entity.User;
 import com.henu.exam.util.JsonUtil;
 import com.henu.exam.dao.ExamDao;
 import com.henu.exam.entity.Exam;
@@ -31,24 +31,34 @@ public class ExamAddServlet extends HttpServlet {
 
             // 参数校验
             if (name == null || name.trim().isEmpty() || startTimeStr == null || startTimeStr.trim().isEmpty()) {
+                response.setStatus(400);
                 result.put("code", 400);
                 result.put("msg", "考试名称和开始时间不能为空");
             } else {
-                Exam exam = new Exam();
-                exam.setName(name.trim());
-                exam.setStartTime(LocalDateTime.parse(startTimeStr, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
-                exam.setAutoStart("1".equals(autoStartStr) ? 1 : 0);
-                exam.setDuration(durationStr != null && !durationStr.isEmpty() ? Integer.parseInt(durationStr) : null);
-                exam.setDescription(description);
-                exam.setCreatorId(1); // 暂时写死，后续从登录态获取
+                User loginUser = (User) request.getSession().getAttribute("loginUser");
+                // 未登录校验
+                if (loginUser == null) {
+                    response.setStatus(401);
+                    result.put("code", 401);
+                    result.put("msg", "未登录");
+                } else {
+                    Exam exam = new Exam();
+                    exam.setName(name.trim());
+                    exam.setStartTime(LocalDateTime.parse(startTimeStr, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
+                    exam.setAutoStart("1".equals(autoStartStr) ? 1 : 0);
+                    exam.setDuration(durationStr != null && !durationStr.isEmpty() ? Integer.parseInt(durationStr) : null);
+                    exam.setDescription(description);
+                    exam.setCreatorId(loginUser.getId());
 
-                ExamDao examDao = new ExamDao();
-                int id = examDao.insert(exam);
-                result.put("code", 200);
-                result.put("msg", "创建成功");
-                result.put("data", id);
+                    ExamDao examDao = new ExamDao();
+                    int id = examDao.insert(exam);
+                    result.put("code", 200);
+                    result.put("msg", "创建成功");
+                    result.put("data", id);
+                }
             }
         } catch (Exception e) {
+            response.setStatus(500);
             result.put("code", 500);
             result.put("msg", "创建失败：" + e.getMessage());
             e.printStackTrace();
@@ -57,4 +67,4 @@ public class ExamAddServlet extends HttpServlet {
         ObjectMapper mapper = JsonUtil.getMapper();
         mapper.writeValue(response.getWriter(), result);
     }
-}
+ }

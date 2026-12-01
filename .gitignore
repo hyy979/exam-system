@@ -60,3 +60,7 @@ webapp/WEB-INF/lib/
 # System files
 .DS_Store
 Thumbs.db
+
+# Smart Tomcat 本地运行生成的配置
+.smarttomcat/
+

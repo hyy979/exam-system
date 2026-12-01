@@ -3,7 +3,8 @@
 <%
     User loginUser = (User) session.getAttribute("loginUser");
     // 未登录，或角色不是管理员(role≠1)，都跳回管理员登录页
-    if (loginUser == null || loginUser.getRole() == null || loginUser.getRole() != 1) {
+    Integer isAdmin = (loginUser == null) ? null : loginUser.getIsAdmin();
+    if (loginUser == null || isAdmin == null || isAdmin != 1) {
         response.sendRedirect(request.getContextPath() + "/admin_login.jsp");
         return;
     }
