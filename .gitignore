@@ -64,3 +64,7 @@ Thumbs.db
 # Smart Tomcat 本地运行生成的配置
 .smarttomcat/
 
+# 本地数据库配置（含密码，不提交到仓库）
+exam-system/src/main/resources/db.properties
+
+
