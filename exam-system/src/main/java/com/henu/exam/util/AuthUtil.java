@@ -4,11 +4,15 @@ import com.henu.exam.entity.User;
 import jakarta.servlet.http.HttpSession;
 
 public class AuthUtil {
+    // 根据 #51 定稿：1是管理员，2是教师，3是学生。
+    // staff = 教师(2) 或 管理员(is_admin==1)
     public static boolean isStaff(HttpSession session) {
-        if (session == null || session.getAttribute("loginUser") == null) return false;
+        if (session == null) return false;
         User user = (User) session.getAttribute("loginUser");
-        // 1是教师，2是管理员，或者is_admin为1
-        return (user.getRole() != null && (user.getRole() == 1 || user.getRole() == 2))
-                || (user.getIsAdmin() != null && user.getIsAdmin() == 1);
+        if (user == null) return false;
+
+        Integer role = user.getRole();
+        Integer isAdmin = user.getIsAdmin();
+        return (role != null && role == 2) || (isAdmin != null && isAdmin == 1);
     }
 }

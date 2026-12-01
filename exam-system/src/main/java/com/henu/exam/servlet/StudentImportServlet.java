@@ -23,7 +23,6 @@ public class StudentImportServlet extends HttpServlet {
         resp.setContentType("application/json;charset=UTF-8");
         Map<String, Object> result = new HashMap<>();
 
-        // 1. 统一权限校验
         if (!AuthUtil.isStaff(req.getSession(false))) {
             result.put("code", 403);
             result.put("msg", "无权限访问");
@@ -54,24 +53,26 @@ public class StudentImportServlet extends HttpServlet {
 
                 result.put("code", 200);
                 result.put("msg", "导入完成");
-                Map<String, Integer> data = new HashMap<>();
+                Map<String, Object> data = new HashMap<>();
                 data.put("success", importResult.successCount);
                 data.put("duplicate", importResult.duplicateCount);
                 data.put("invalid", importResult.invalidCount);
+                // P0-2: 把明细带回前端
+                data.put("invalidDetails", importResult.invalidDetails);
+                data.put("duplicateDetails", importResult.duplicateDetails);
                 result.put("data", data);
 
                 resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
             }
         } catch (BusinessException e) {
-            // 2. 业务异常单独捕获（如：考试已开始，禁止导入），返回 400 和具体原因
             result.put("code", 400);
             result.put("msg", e.getMessage());
             resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
         } catch (Exception e) {
-            // 3. 系统异常，返回 500 并隐藏堆栈
+            // P1: 文件损坏或非 .xls 的统一友好提示
             e.printStackTrace();
-            result.put("code", 500);
-            result.put("msg", "系统繁忙，请稍后重试");
+            result.put("code", 400);
+            result.put("msg", "文件格式错误，请上传 Excel 2003（.xls）文件");
             resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
         }
     }

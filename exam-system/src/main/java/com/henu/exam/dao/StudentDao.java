@@ -71,4 +71,9 @@ public class StudentDao {
         s.setClassName((String) map.get("className"));
         return s;
     }
+    // 修改学生姓名、班级（学号不允许改）
+    public int update(Student s) throws SQLException {
+        String sql = "update student set name = ?, class_name = ? where id = ?";
+        return DBUtil.executeUpdate(sql, s.getName(), s.getClassName(), s.getId());
+    }
 }

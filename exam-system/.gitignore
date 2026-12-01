@@ -1,7 +1,6 @@
 target/
 !.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
+
 .kotlin
 
 ### IntelliJ IDEA ###
@@ -37,3 +36,6 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### 本地敏感配置 ###
+src/main/resources/db.properties

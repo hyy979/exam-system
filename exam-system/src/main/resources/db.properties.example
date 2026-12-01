@@ -1,9 +1,7 @@
-# ???????
 jdbc.driver=com.mysql.cj.jdbc.Driver
 jdbc.url=jdbc:mysql://localhost:3306/exam_system?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
 jdbc.username=root
-# ????MySQL??????
-jdbc.password=979072Hyy..
-//jdbc.password=123456
-upload.base_path=D:/data/ExamData/testdata/exam_upload
-# 如果部署到云服务器，在这里改成 /opt/exam_data/upload
+# 密码只在本地填写，不要提交到仓库
+jdbc.password=your_local_password
+# 上传目录用相对路径；部署到服务器时再改成绝对路径
+upload.base_path=./upload
