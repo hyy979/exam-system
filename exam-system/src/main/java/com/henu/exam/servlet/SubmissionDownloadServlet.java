@@ -57,6 +57,12 @@ public class SubmissionDownloadServlet extends HttpServlet {
                 prop.load(is);
             }
             String baseUploadPath = prop.getProperty("upload.base_path");
+            if (baseUploadPath == null || baseUploadPath.trim().isEmpty()) {
+                result.put("code", 400);
+                result.put("msg", "上传目录未配置");
+                resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
+                return;
+            }
 
             if ("zip".equals(type)) {
                 File zipFile = submissionService.packAllSubmissions(examId, tempDir, baseUploadPath);

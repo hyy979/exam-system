@@ -34,10 +34,7 @@ public class SubmissionServiceTest {
 
         Path tempPath = Files.createTempDirectory("exam_test_no_data");
         File tempDir = tempPath.toFile();
-        File fakeBaseUpload = new File("D:/fake_path");
-
-        File result = service.packAllSubmissions(1, tempDir, fakeBaseUpload.getAbsolutePath());
-
+        File result = service.packAllSubmissions(1, tempDir, ""); // 既然没数据，传空字符串就行，根本用不到
         assertNull(result, "无提交记录时应该返回 null");
         EasyMock.verify(mockSubmissionDao);
         System.out.println("✅ 无数据异常场景测试通过：返回 null");

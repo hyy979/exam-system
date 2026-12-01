@@ -32,7 +32,14 @@ public class StudentImportServlet extends HttpServlet {
         }
 
         try {
-            Integer examId = Integer.parseInt(req.getParameter("examId"));
+            String examIdStr = req.getParameter("examId");
+            if (examIdStr == null || examIdStr.trim().isEmpty()) {
+                result.put("code", 400);
+                result.put("msg", "参数错误：缺少考试ID");
+                resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
+                return;
+            }
+            Integer examId = Integer.parseInt(examIdStr);
             Part filePart = req.getPart("file");
 
             if (filePart == null || filePart.getSize() == 0) {

@@ -41,6 +41,7 @@ public class SubmissionService {
         // 生成的最终 ZIP 文件
         File zipFile = new File(tempDir, "exam_" + examId + "_all.zip");
         // 采用 UTF-8 编码，防止中文乱码
+        int fileCount = 0;
         try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(zipFile), java.nio.charset.StandardCharsets.UTF_8)) {
             for (Submission sub : submissions) {
                 Student student = studentDao.findById(sub.getStudentId());
@@ -62,10 +63,15 @@ public class SubmissionService {
                         }
                     }
                     zos.closeEntry();
+                    fileCount++;
                 } else {
                     System.out.println("警告：找不到学生原始提交文件 -> " + sourceFile.getAbsolutePath());
                 }
             }
+        }
+        if (fileCount == 0) {
+            if (zipFile.exists()) zipFile.delete(); // 删掉空文件
+            return null; // 返回 null，Servlet 会接住并提示 404
         }
         return zipFile;
     }

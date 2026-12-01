@@ -98,11 +98,11 @@ public class StudentServiceTest {
         // 4. 执行测试
         StudentService.ImportResult result = service.importStudents(1, inputStream);
 
-        // 5. 断言
-        assertEquals(3, result.totalCount, "总行数应为 3（过滤了重复和空学号）");
-        assertEquals(2, result.successCount, "成功导入应为 2 条");
-        assertEquals(1, result.duplicateCount, "跳过 1 条（李四）");
-        assertEquals(0, result.invalidCount, "非法数据已被 ExcelUtil 过滤");
+        // 5. 核心断言
+        assertEquals(5, result.totalCount, "总行数应为 5（ExcelUtil 返回全部行）");
+        assertEquals(2, result.successCount, "成功导入应为 2 条（张三、王五）");
+        assertEquals(2, result.duplicateCount, "重复应跳过 2 条（内部重复1条，库内重复1条）");
+        assertEquals(1, result.invalidCount, "非法数据应为 1 条（由 Service 统计）");
 
         EasyMock.verify(mockDao, mockExamDao);
         System.out.println("✅ 核心业务测试通过：内部重复、DB重复、非法数据完美覆盖！");
