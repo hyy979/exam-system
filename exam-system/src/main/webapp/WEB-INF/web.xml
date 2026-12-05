@@ -149,6 +149,34 @@
         <url-pattern>/api/exam/submission/download</url-pattern>
     </servlet-mapping>
 
+    <!-- 教师上传试卷 -->
+    <servlet>
+        <servlet-name>UploadPaperServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.UploadPaperServlet</servlet-class>
+        <multipart-config>
+            <max-file-size>52428800</max-file-size>
+            <max-request-size>52428800</max-request-size>
+        </multipart-config>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>UploadPaperServlet</servlet-name>
+        <url-pattern>/api/exam/uploadPaper</url-pattern>
+    </servlet-mapping>
+
+    <!-- 教师下载试卷 -->
+    <servlet>
+        <servlet-name>DownloadPaperServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.DownloadPaperServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>DownloadPaperServlet</servlet-name>
+        <url-pattern>/api/exam/downloadPaper</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>DownloadPaperServlet</servlet-name>
+        <url-pattern>/api/student/downloadPaper</url-pattern>
+    </servlet-mapping>
+
     <!-- ========== 4. 欢迎页 ========== -->
     <welcome-file-list>
         <welcome-file>student_login.jsp</welcome-file>
