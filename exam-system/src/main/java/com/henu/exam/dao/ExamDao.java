@@ -234,4 +234,5 @@ public class ExamDao {
         exam.setPaperDownloaded(rs.getInt("paper_downloaded"));
         return exam;
     }
+
 }
