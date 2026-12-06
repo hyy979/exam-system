@@ -5,11 +5,13 @@ import com.henu.exam.entity.Exam;
 import com.henu.exam.exception.BusinessException;
 import com.henu.exam.util.AuthUtil;
 import com.henu.exam.util.JsonUtil;
+import com.henu.exam.util.LogUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.Part;
+import org.apache.logging.log4j.Logger;
 
 import java.io.File;
 import java.io.IOException;
@@ -23,13 +25,14 @@ import java.util.Properties;
 
 public class UploadPaperServlet extends HttpServlet {
     private ExamDao examDao = new ExamDao();
+    // 1. 引入日志
+    private static final Logger log = LogUtil.getLogger(UploadPaperServlet.class);
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         resp.setContentType("application/json;charset=UTF-8");
         Map<String, Object> result = new HashMap<>();
 
-        // 1. 权限校验
         if (!AuthUtil.isStaff(req.getSession(false))) {
             result.put("code", 403);
             result.put("msg", "无权限访问");
@@ -37,14 +40,16 @@ public class UploadPaperServlet extends HttpServlet {
             return;
         }
 
+        // 提前提取参数，方便在 catch 块中记录
+        String examIdStr = req.getParameter("examId");
+        String fileName = "未知文件";
+
         try {
-            String examIdStr = req.getParameter("examId");
             if (examIdStr == null || examIdStr.trim().isEmpty()) {
                 throw new BusinessException("缺少考试ID参数");
             }
             Integer examId = Integer.parseInt(examIdStr);
 
-            // 2. 校验考试状态：仅允许 status=0 的考试上传
             Exam exam = examDao.getById(examId);
             if (exam == null || exam.getStatus() != 0) {
                 throw new BusinessException("仅允许在未开始的考试中上传试卷");
@@ -55,48 +60,48 @@ public class UploadPaperServlet extends HttpServlet {
                 throw new BusinessException("未选择文件");
             }
 
-            // 3. 大小限制 50MB
             if (filePart.getSize() > 50 * 1024 * 1024) {
                 throw new BusinessException("文件大小不能超过50MB");
             }
 
-            // 4. 获取文件名与防脚本校验
-            String fileName = Paths.get(filePart.getSubmittedFileName()).getFileName().toString();
+            fileName = Paths.get(filePart.getSubmittedFileName()).getFileName().toString();
             String lowerName = fileName.toLowerCase();
             if (lowerName.endsWith(".exe") || lowerName.endsWith(".sh") || lowerName.endsWith(".bat") || lowerName.endsWith(".jsp") || lowerName.endsWith(".php")) {
                 throw new BusinessException("禁止上传可执行脚本类危险文件");
             }
 
-            // 5. 读取路径配置
             Properties prop = new Properties();
             try (InputStream is = this.getClass().getClassLoader().getResourceAsStream("db.properties")) {
                 prop.load(is);
             }
             String basePath = prop.getProperty("upload.base_path", "./upload");
 
-            // 6. 构造目录 /exam_files/{examId}/paper/
             File saveDir = new File(basePath + File.separator + "exam_files" + File.separator + examId + File.separator + "paper");
             if (!saveDir.exists()) saveDir.mkdirs();
 
-            // 7. 保存文件 (多次上传覆盖)
             File destFile = new File(saveDir, fileName);
             try (InputStream in = filePart.getInputStream()) {
                 Files.copy(in, destFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
 
-            // 8. 更新数据库
             examDao.updatePaperFile(examId, fileName);
+
+            // 2. 记录业务成功日志 (INFO)
+            log.info("试卷上传成功, examId={}, fileName={}, size={} bytes", examId, fileName, filePart.getSize());
 
             result.put("code", 200);
             result.put("msg", "试卷上传成功");
             resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
 
         } catch (BusinessException e) {
+            // 记录业务异常
+            log.warn("试卷上传业务受限: {}, examId={}", e.getMessage(), examIdStr);
             result.put("code", 400);
             result.put("msg", e.getMessage());
             resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
         } catch (Exception e) {
-            e.printStackTrace();
+            // 替换 printStackTrace，记录详细现场
+            log.error("试卷上传发生系统异常, examId={}, fileName={}", examIdStr, fileName, e);
             result.put("code", 500);
             result.put("msg", "系统繁忙，请稍后重试");
             resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));

@@ -9,11 +9,13 @@ import com.henu.exam.entity.User;
 import com.henu.exam.exception.BusinessException;
 import com.henu.exam.util.AuthUtil;
 import com.henu.exam.util.JsonUtil;
+import com.henu.exam.util.LogUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.apache.logging.log4j.Logger;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -28,15 +30,22 @@ import java.util.Properties;
 public class DownloadPaperServlet extends HttpServlet {
     private ExamDao examDao = new ExamDao();
     private LoginBindDao loginBindDao = new LoginBindDao();
-    private StudentDao studentDao = new StudentDao(); // 👈 新增：用于根据学号查学生
+    private StudentDao studentDao = new StudentDao();
+    // 1. 引入日志
+    private static final Logger log = LogUtil.getLogger(DownloadPaperServlet.class);
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         resp.setContentType("application/json;charset=UTF-8");
         Map<String, Object> result = new HashMap<>();
 
+        // 提前提取参数，方便日志记录
+        String examIdStr = req.getParameter("examId");
+        String uri = req.getRequestURI();
+        boolean isStudent = uri != null && uri.contains("/api/student/");
+        String userRole = isStudent ? "学生" : "教师";
+
         try {
-            String examIdStr = req.getParameter("examId");
             if (examIdStr == null || examIdStr.trim().isEmpty()) {
                 throw new BusinessException("缺少考试ID参数");
             }
@@ -46,9 +55,6 @@ public class DownloadPaperServlet extends HttpServlet {
             if (exam == null || exam.getPaperFile() == null || exam.getPaperFile().trim().isEmpty()) {
                 throw new BusinessException("该考试暂未上传试卷");
             }
-
-            String uri = req.getRequestURI();
-            boolean isStudent = uri.contains("/api/student/");
 
             HttpSession session = req.getSession(false);
             if (session == null || session.getAttribute("loginUser") == null) {
@@ -62,7 +68,6 @@ public class DownloadPaperServlet extends HttpServlet {
 
             // 2. 学生端：校验 IP 绑定
             if (isStudent) {
-                // 天坑修复：User 里的 ID 是用户表 ID，必须通过学号去 student 表查出真实的 studentId
                 Student student = studentDao.findByExamIdAndNo(examId, loginUser.getUsername());
                 if (student == null) {
                     throw new BusinessException("您不在本场考试的名单中");
@@ -81,7 +86,6 @@ public class DownloadPaperServlet extends HttpServlet {
                 }
             }
 
-            // 4. 读取配置路径
             Properties prop = new Properties();
             try (InputStream is = this.getClass().getClassLoader().getResourceAsStream("db.properties")) {
                 prop.load(is);
@@ -93,12 +97,10 @@ public class DownloadPaperServlet extends HttpServlet {
                 throw new BusinessException("试卷文件不存在，请联系管理员");
             }
 
-            // 5. 解决中文文件名乱码
             String fileName = URLEncoder.encode(exam.getPaperFile(), "UTF-8").replaceAll("\\+", "%20");
             resp.setContentType("application/octet-stream");
             resp.setHeader("Content-Disposition", "attachment; filename=\"" + fileName + "\"");
 
-            // 6. 流式输出
             try (FileInputStream fis = new FileInputStream(paperFile); OutputStream out = resp.getOutputStream()) {
                 byte[] buffer = new byte[8192];
                 int len;
@@ -108,12 +110,18 @@ public class DownloadPaperServlet extends HttpServlet {
                 out.flush();
             }
 
+            // 2. 记录下载成功日志 (INFO)
+            log.info("试卷下载成功, 角色={}, examId={}, fileName={}", userRole, examId, exam.getPaperFile());
+
         } catch (BusinessException e) {
+            // 记录业务受限日志 (WARN)
+            log.warn("试卷下载业务受限: {}, 角色={}, examId={}", e.getMessage(), userRole, examIdStr);
             result.put("code", 400);
             result.put("msg", e.getMessage());
             if (!resp.isCommitted()) resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
         } catch (Exception e) {
-            e.printStackTrace();
+            // 替换 printStackTrace，记录错误现场
+            log.error("试卷下载发生系统异常, 角色={}, examId={}", userRole, examIdStr, e);
             result.put("code", 500);
             result.put("msg", "系统繁忙，请稍后重试");
             if (!resp.isCommitted()) resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
