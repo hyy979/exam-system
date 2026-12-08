@@ -76,4 +76,13 @@ public class StudentDao {
         String sql = "update student set name = ?, class_name = ? where id = ?";
         return DBUtil.executeUpdate(sql, s.getName(), s.getClassName(), s.getId());
     }
+
+    // 按学号跨考试查询（学生登录身份核验用，同一学号在多个名单里取任意一条）
+    public Student findByStudentNo(String studentNo) throws SQLException {
+        String sql = "select id, exam_id as examId, student_no as studentNo, name, class_name as className "
+                + "from student where student_no = ? order by id limit 1";
+        Map<String, Object> map = DBUtil.queryOne(sql, studentNo);
+        if (map == null) return null;
+        return mapToStudent(map);
+    }
 }
