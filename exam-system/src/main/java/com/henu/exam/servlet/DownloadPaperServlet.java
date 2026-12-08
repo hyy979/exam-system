@@ -111,7 +111,8 @@ public class DownloadPaperServlet extends HttpServlet {
             }
 
             // 2. 记录下载成功日志 (INFO)
-            log.info("试卷下载成功, 角色={}, examId={}, fileName={}", userRole, examId, exam.getPaperFile());
+            log.info("试卷下载成功, 角色={}, examId={}, fileName={}, size={} bytes",
+                    userRole, examId, exam.getPaperFile(), paperFile.length());
 
         } catch (BusinessException e) {
             // 记录业务受限日志 (WARN)

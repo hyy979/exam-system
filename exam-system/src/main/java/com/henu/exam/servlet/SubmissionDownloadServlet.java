@@ -82,6 +82,15 @@ public class SubmissionDownloadServlet extends HttpServlet {
                     return;
                 }
 
+                // ================= 组长要求的改动 5 开始 =================
+                int fileCount;
+                try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(zipFile)) {
+                    fileCount = zf.size();
+                } catch (IOException ignored) {
+                    fileCount = -1;
+                }
+                // ================= 组长要求的改动 5 结束 =================
+
                 resp.setContentType("application/zip");
                 resp.setHeader("Content-Disposition", "attachment; filename=\"exam_" + examId + "_all.zip\"");
 
@@ -89,8 +98,9 @@ public class SubmissionDownloadServlet extends HttpServlet {
                 try {
                     sendFileToBrowser(zipFile, resp.getOutputStream());
                     examDao.updatePaperDownloaded(examId);
-                    // 2. 记录下载成功日志 (INFO)
-                    log.info("下载答卷 ZIP 成功, examId={}", examId);
+
+                    // 2. 记录下载成功日志 (INFO)，带上文件数 fileCount
+                    log.info("下载答卷 ZIP 成功, examId={}, 文件数={}", examId, fileCount);
                 } finally {
                     if (zipFile.exists()) zipFile.delete(); // 删掉临时文件
                 }
