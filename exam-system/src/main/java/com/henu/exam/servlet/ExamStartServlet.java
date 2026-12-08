@@ -2,12 +2,15 @@ package com.henu.exam.servlet;
 
 import com.henu.exam.dao.ExamDao;
 import com.henu.exam.entity.Exam;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.henu.exam.entity.User;
 import com.henu.exam.util.JsonUtil;
+import com.henu.exam.util.LogUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
 import java.time.Duration;
@@ -15,8 +18,9 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 
- // 开启考试接口
+// 开启考试接口
 public class ExamStartServlet extends HttpServlet {
+    private static final Logger log = LogUtil.getLogger(ExamStartServlet.class);
     private static final int TIME_DEVIATION_MINUTES = 15; // 允许时间偏差15分钟
 
     @Override
@@ -24,8 +28,17 @@ public class ExamStartServlet extends HttpServlet {
         response.setContentType("application/json;charset=utf-8");
         Map<String, Object> result = new HashMap<>();
 
+        String idStr = request.getParameter("id");
+
+        // 获取当前操作人
+        HttpSession session = request.getSession(false);
+        String operator = "未知用户";
+        if (session != null && session.getAttribute("loginUser") != null) {
+            User user = (User) session.getAttribute("loginUser");
+            operator = user.getUsername();
+        }
+
         try {
-            String idStr = request.getParameter("id");
             if (idStr == null || idStr.trim().isEmpty()) {
                 result.put("code", 400);
                 result.put("msg", "考试ID不能为空");
@@ -55,9 +68,12 @@ public class ExamStartServlet extends HttpServlet {
                             // 3. 开启考试
                             int rows = examDao.startExam(exam.getId());
                             if (rows > 0) {
+                                // 关键埋点：记录开启日志 (INFO)
+                                log.info("考试开启成功, examId={}, operator={}", exam.getId(), operator);
                                 result.put("code", 200);
                                 result.put("msg", "考试已开启");
                             } else {
+                                log.warn("考试开启失败，数据库更新影响行数为0, examId={}", exam.getId());
                                 result.put("code", 500);
                                 result.put("msg", "开启失败");
                             }
@@ -66,12 +82,12 @@ public class ExamStartServlet extends HttpServlet {
                 }
             }
         } catch (Exception e) {
+            // 记录异常，对外脱敏
+            log.error("开启考试发生系统异常, examId={}, operator={}", idStr, operator, e);
             result.put("code", 500);
-            result.put("msg", "开启失败：" + e.getMessage());
-            e.printStackTrace();
+            result.put("msg", "系统繁忙，请稍后重试");
         }
 
-        ObjectMapper mapper = JsonUtil.getMapper();
-        mapper.writeValue(response.getWriter(), result);
+        JsonUtil.getMapper().writeValue(response.getWriter(), result);
     }
 }
