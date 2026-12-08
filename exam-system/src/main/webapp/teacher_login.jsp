@@ -39,23 +39,24 @@
 </head>
 <body>
 <%@ include file="header.jsp" %>
-
-<div class="row justify-content-center mt-5">
-    <div class="col-md-5">
-        <div class="card">
-            <div class="card-header">教师登录</div>
-            <div class="card-body">
-                <form onsubmit="return doLogin()">
-                    <div class="mb-3">
-                        <label class="form-label">工号</label>
-                        <input type="text" class="form-control" id="teaId" name="teaId" placeholder="请输入工号">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">密码</label>
-                        <input type="password" class="form-control" id="password" name="password" placeholder="请输入密码">
-                    </div>
-                    <button type="submit" class="btn btn-primary w-100">登录</button>
-                </form>
+<div class="container">
+    <div class="row justify-content-center mt-5">
+        <div class="col-md-5">
+            <div class="card">
+                <div class="card-header">教师登录</div>
+                <div class="card-body">
+                    <form onsubmit="return doLogin()">
+                        <div class="mb-3">
+                            <label class="form-label">工号</label>
+                            <input type="text" class="form-control" id="teaId" name="teaId" placeholder="请输入工号">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">密码</label>
+                            <input type="password" class="form-control" id="password" name="password" placeholder="请输入密码">
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">登录</button>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
