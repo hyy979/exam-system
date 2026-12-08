@@ -155,7 +155,8 @@
         <servlet-class>com.henu.exam.servlet.UploadPaperServlet</servlet-class>
         <multipart-config>
             <max-file-size>52428800</max-file-size>
-            <max-request-size>52428800</max-request-size>
+            <!-- 放宽请求总大小，预留参数、边界串空间 -->
+            <max-request-size>57671680</max-request-size>
         </multipart-config>
     </servlet>
     <servlet-mapping>
@@ -181,5 +182,4 @@
     <welcome-file-list>
         <welcome-file>student_login.jsp</welcome-file>
     </welcome-file-list>
-
 </web-app>

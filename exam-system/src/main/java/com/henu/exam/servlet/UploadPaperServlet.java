@@ -55,12 +55,15 @@ public class UploadPaperServlet extends HttpServlet {
                 throw new BusinessException("仅允许在未开始的考试中上传试卷");
             }
 
+            // 记录旧试卷文件名，上传成功后清理
+            String oldFileName = exam.getPaperFile();
+
             Part filePart = req.getPart("file");
             if (filePart == null || filePart.getSize() == 0) {
                 throw new BusinessException("未选择文件");
             }
 
-            if (filePart.getSize() > 50 * 1024 * 1024) {
+            if (filePart.getSize() > 50L * 1024 * 1024) {
                 throw new BusinessException("文件大小不能超过50MB");
             }
 
@@ -89,10 +92,24 @@ public class UploadPaperServlet extends HttpServlet {
             // 2. 记录业务成功日志 (INFO)
             log.info("试卷上传成功, examId={}, fileName={}, size={} bytes", examId, fileName, filePart.getSize());
 
+            // 清理旧试卷文件（文件名不同时删除）
+            if (oldFileName != null && !oldFileName.isEmpty() && !oldFileName.equals(fileName)) {
+                File oldFile = new File(saveDir, oldFileName);
+                if (oldFile.exists() && oldFile.delete()) {
+                    log.info("已删除旧试卷文件, examId={}, oldFileName={}", examId, oldFileName);
+                }
+            }
+
             result.put("code", 200);
             result.put("msg", "试卷上传成功");
             resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
 
+        } catch (IllegalStateException e) {
+            // 容器层抛出的文件大小超限异常
+            log.warn("试卷上传超出容器大小限制, examId={}, fileName={}", examIdStr, fileName);
+            result.put("code", 400);
+            result.put("msg", "文件大小不能超过50MB");
+            resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
         } catch (BusinessException e) {
             // 记录业务异常
             log.warn("试卷上传业务受限: {}, examId={}", e.getMessage(), examIdStr);

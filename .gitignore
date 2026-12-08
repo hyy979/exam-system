@@ -67,4 +67,8 @@ Thumbs.db
 # 本地数据库配置（含密码，不提交到仓库）
 exam-system/src/main/resources/db.properties
 
+# Postman 本地工作区配置
+.postman/
+postman/
+
 
