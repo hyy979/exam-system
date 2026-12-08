@@ -57,6 +57,13 @@
         transform: translateY(-1px);
     }
 
+    .nav-user{
+        color: #ffffff !important;
+        font-weight: 600;
+        cursor: default;
+        opacity: 0.95;
+    }
+
     .navbar-toggler{
         border-color: rgba(255,255,255,0.3);
     }
@@ -159,27 +166,122 @@
     }
 </style>
 
+<%@ page import="com.henu.exam.entity.User" %>
+<%
+    String hCtx = request.getContextPath();
+    String hUri = request.getRequestURI() == null ? "" : request.getRequestURI();
+    boolean hIsLoginPage = hUri.endsWith("_login.jsp");
+
+    User hUser = (User) session.getAttribute("loginUser");
+    Integer hRole = (hUser == null) ? null : hUser.getRole();
+    Integer hIsAdmin = (hUser == null) ? null : hUser.getIsAdmin();
+    boolean hIsStaff = (hRole != null && hRole == 2) || (hIsAdmin != null && hIsAdmin == 1);
+    boolean hIsStudent = hRole != null && hRole == 3;
+    boolean hIsPlainAdmin = hIsAdmin != null && hIsAdmin == 1;
+
+    String hUserName = (hUser == null || hUser.getName() == null) ? "" : hUser.getName();
+    String hStuId = (String) session.getAttribute("stuId");
+    String hStudentWho = hUserName;
+    if (hStudentWho.isEmpty()) {
+        hStudentWho = (String) session.getAttribute("stuName");
+    }
+    if (hStudentWho == null) hStudentWho = "";
+    if (hStuId != null && !hStuId.trim().isEmpty()) {
+        hStudentWho = hStudentWho.isEmpty() ? hStuId : hStudentWho + "（" + hStuId + "）";
+    }
+
+    String hHomeUrl = hCtx + "/student_login.jsp";
+    if (hUser != null && !hIsLoginPage) {
+        if (hIsStaff) hHomeUrl = hCtx + (hIsPlainAdmin ? "/admin_main.jsp" : "/teacher_main.jsp");
+        else if (hIsStudent) hHomeUrl = hCtx + "/student_main.jsp";
+    }
+%>
 <nav class="navbar navbar-expand-lg navbar-dark fixed-top" style="z-index: 9999;">
     <div class="container">
-        <a class="navbar-brand" href="student_login.jsp">在线考试系统</a>
+        <a class="navbar-brand" href="<%= hHomeUrl %>">在线考试系统</a>
+
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="navMenu">
             <ul class="navbar-nav ms-auto">
+
+                <% if (hUser == null) { %>
                 <li class="nav-item">
-                    <a class="nav-link" href="student_login.jsp">学生登录</a>
+                    <a class="nav-link" href="<%= hCtx %>/student_login.jsp">学生登录</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="teacher_login.jsp">教师登录</a>
+                    <a class="nav-link" href="<%= hCtx %>/teacher_login.jsp">教师登录</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="admin_login.jsp">管理员登录</a>
+                    <a class="nav-link" href="<%= hCtx %>/admin_login.jsp">管理员登录</a>
                 </li>
+
+                <% } else if (!hIsLoginPage && hIsStaff) { %>
+                <li class="nav-item">
+                    <a class="nav-link" href="<%= hHomeUrl %>">主页</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="<%= hCtx %>/teacher_exam_list.jsp">考前管理</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="<%= hCtx %>/teacher_exam_monitor.jsp">考中管理</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="<%= hCtx %>/teacher_after_exam.jsp">考后管理</a>
+                </li>
+                <li class="nav-item">
+                    <span class="nav-link nav-user"><%= hUserName.isEmpty() ? "教师" : hUserName %></span>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#" onclick="return hdrLogout('<%= hCtx %><%= hIsPlainAdmin ? "/admin_login.jsp" : "/teacher_login.jsp" %>')">退出</a>
+                </li>
+
+                <% } else if (!hIsLoginPage && hIsStudent) { %>
+                <li class="nav-item">
+                    <a class="nav-link" href="<%= hCtx %>/student_main.jsp">主页</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="<%= hCtx %>/student_list_exam.jsp">考试列表</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="<%= hCtx %>/student_notice.jsp">考试通知</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="<%= hCtx %>/student_submit_record.jsp">提交记录</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="<%= hCtx %>/student_score.jsp">查看成绩</a>
+                </li>
+                <li class="nav-item">
+                    <span class="nav-link nav-user"><%= hStudentWho.isEmpty() ? "学生" : hStudentWho %></span>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#" onclick="return hdrLogout('<%= hCtx %>/student_login.jsp')">退出</a>
+                </li>
+
+                <% } else if (!hIsLoginPage) { %>
+                <li class="nav-item">
+                    <span class="nav-link nav-user"><%= hUserName.isEmpty() ? "已登录" : hUserName %></span>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#" onclick="return hdrLogout('<%= hCtx %>/student_login.jsp')">退出</a>
+                </li>
+                <% } %>
+
             </ul>
         </div>
     </div>
 </nav>
+
+<script>
+    function hdrLogout(target) {
+        fetch('<%= hCtx %>/api/logout', { method: 'POST' })
+            .then(function () { location.href = target; })
+            .catch(function () { location.href = target; });
+        return false;
+    }
+</script>
 
 <div class="container mt-4">
     <%

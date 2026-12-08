@@ -25,28 +25,28 @@
 </head>
 <body>
 <%@ include file="header.jsp" %>
-
-<div class="row justify-content-center mt-5">
-    <div class="col-md-5">
-        <div class="card">
-            <div class="card-header">学生登录</div>
-            <div class="card-body">
-                <form onsubmit="return doLogin()">
-                    <div class="mb-3">
-                        <label class="form-label">学号</label>
-                        <input type="text" class="form-control" id="stuId" name="stuId" placeholder="请输入学号">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">姓名</label>
-                        <input type="text" class="form-control" id="stuName" name="stuName" placeholder="请输入姓名">
-                    </div>
-                    <button type="submit" class="btn btn-primary w-100">登录</button>
-                </form>
+<div class="container">
+    <div class="row justify-content-center mt-5">
+        <div class="col-md-5">
+            <div class="card">
+                <div class="card-header">学生登录</div>
+                <div class="card-body">
+                    <form onsubmit="return doLogin()">
+                        <div class="mb-3">
+                            <label class="form-label">学号</label>
+                            <input type="text" class="form-control" id="stuId" name="stuId" placeholder="请输入学号">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">姓名</label>
+                            <input type="text" class="form-control" id="stuName" name="stuName" placeholder="请输入姓名">
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">登录</button>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
 </div>
-
 <%@ include file="footer.jsp" %>
 </body>
 </html>
