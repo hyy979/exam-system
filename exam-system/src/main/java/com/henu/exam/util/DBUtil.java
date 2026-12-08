@@ -1,26 +1,26 @@
 package com.henu.exam.util;
 
+import org.apache.logging.log4j.Logger;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.sql.*;
-import java.util.Properties;
-import java.sql.PreparedStatement;
-import java.sql.ResultSetMetaData;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Properties;
 
 // 数据库连接工具类：封装连接获取、资源关闭操作
 public class DBUtil {
+    // 1. 引入日志
+    private static final Logger log = LogUtil.getLogger(DBUtil.class);
 
     private static String driver;
     private static String url;
     private static String username;
     private static String password;
 
-    // 静态代码块：类加载时读取配置文件，注册驱动
     static {
         try {
-            // 读取classpath下的db.properties
             InputStream is = DBUtil.class.getResourceAsStream("/db.properties");
             Properties prop = new Properties();
             prop.load(is);
@@ -30,61 +30,55 @@ public class DBUtil {
             username = prop.getProperty("jdbc.username");
             password = prop.getProperty("jdbc.password");
 
-            // 注册驱动
             Class.forName(driver);
         } catch (IOException | ClassNotFoundException e) {
             throw new RuntimeException("数据库配置文件加载失败", e);
         }
     }
 
-    // 获取数据库连接 @return Connection连接对象
     public static Connection getConnection() throws SQLException {
         return DriverManager.getConnection(url, username, password);
     }
 
-    // 关闭资源（ResultSet、Statement、Connection）
     public static void close(ResultSet rs, Statement stmt, Connection conn) {
         if (rs != null) {
             try {
                 rs.close();
             } catch (SQLException e) {
-                e.printStackTrace();
+                // 2. 替换 printStackTrace
+                log.warn("关闭 ResultSet 失败", e);
             }
         }
         if (stmt != null) {
             try {
                 stmt.close();
             } catch (SQLException e) {
-                e.printStackTrace();
+                log.warn("关闭 Statement 失败", e);
             }
         }
         if (conn != null) {
             try {
                 conn.close();
             } catch (SQLException e) {
-                e.printStackTrace();
+                log.warn("关闭 Connection 失败", e);
             }
         }
     }
 
-    // 重载：关闭Statement和Connection（无结果集时使用）
     public static void close(Statement stmt, Connection conn) {
         close(null, stmt, conn);
     }
 
-    // 重载：仅关闭Connection连接
     public static void close(Connection conn) {
         close(null, null, conn);
     }
 
-    // 通用增删改方法 @param sql 要执行的SQL语句 @param params SQL占位符参数 @return 受影响的行数
     public static int executeUpdate(String sql, Object... params) throws SQLException {
         Connection conn = null;
         PreparedStatement pstmt = null;
         try {
             conn = getConnection();
             pstmt = conn.prepareStatement(sql);
-            // 给SQL占位符依次赋值
             for (int i = 0; i < params.length; i++) {
                 pstmt.setObject(i + 1, params[i]);
             }
@@ -94,7 +88,6 @@ public class DBUtil {
         }
     }
 
-    // 通用查询方法，返回单条记录（Map形式） @param sql 要执行的查询SQL @param params SQL占位符参数 @return 单条记录的Map，无数据返回null
     public static Map<String, Object> queryOne(String sql, Object... params) throws SQLException {
         Connection conn = null;
         PreparedStatement pstmt = null;
@@ -123,7 +116,7 @@ public class DBUtil {
             close(rs, pstmt, conn);
         }
     }
-    // 通用查询方法，返回多条记录（List<Map>形式）
+
     public static java.util.List<Map<String, Object>> queryList(String sql, Object... params) throws SQLException {
         Connection conn = null;
         PreparedStatement pstmt = null;
@@ -154,14 +147,11 @@ public class DBUtil {
         }
     }
 
-    // 通用批量插入方法
     public static void executeBatch(String sql, java.util.List<Object[]> paramsList) throws SQLException {
-        // P2 规范修复：使用 try-with-resources 独立连接
         try (Connection conn = getConnection()) {
-            // 记录原始的提交状态
             boolean originalAutoCommit = conn.getAutoCommit();
             try {
-                conn.setAutoCommit(false); // 开启事务，提高批量插入速度
+                conn.setAutoCommit(false);
                 try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
                     for (Object[] params : paramsList) {
                         for (int i = 0; i < params.length; i++) {
@@ -171,14 +161,18 @@ public class DBUtil {
                     }
                     pstmt.executeBatch();
                 }
-                conn.commit(); // 提交事务
+                conn.commit();
             } catch (SQLException e) {
                 if (conn != null) {
-                    try { conn.rollback(); } catch (SQLException ex) { ex.printStackTrace(); }
+                    try {
+                        conn.rollback();
+                    } catch (SQLException ex) {
+                        // 3. 替换回滚时的 printStackTrace
+                        log.warn("批量执行回滚失败", ex);
+                    }
                 }
-                throw e; // 异常抛出
+                throw e;
             } finally {
-                // 恢复原始状态，防止污染连接池
                 conn.setAutoCommit(originalAutoCommit);
             }
         }

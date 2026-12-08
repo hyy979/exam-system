@@ -39,3 +39,4 @@ build/
 
 ### 本地敏感配置 ###
 exam-system/src/main/resources/db.properties
+logs/

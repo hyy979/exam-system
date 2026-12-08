@@ -4,6 +4,8 @@ import com.henu.exam.dao.ExamDao;
 import com.henu.exam.dao.StudentDao;
 import com.henu.exam.entity.Exam;
 import com.henu.exam.entity.Student;
+import com.henu.exam.util.LogUtil;
+import org.apache.logging.log4j.Logger;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
@@ -20,6 +22,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class StudentServiceTest {
 
+    // 1. 在这里声明统一的 Logger
+    private static final Logger log = LogUtil.getLogger(StudentServiceTest.class);
+
     @Test
     public void testImportStudents_InvalidExcel() throws Exception {
         StudentService service = new StudentService();
@@ -35,11 +40,15 @@ public class StudentServiceTest {
         examField.setAccessible(true);
         examField.set(service, mockExamDao);
 
+        // 2. 加一行日志
+        log.info("测试日志输出：开始测试坏文件导入拦截...");
+
         InputStream badStream = new ByteArrayInputStream("这不是一个Excel文件".getBytes());
         assertThrows(Exception.class, () -> {
             service.importStudents(1, badStream);
         });
-        System.out.println("✅ 异常场景测试通过：坏文件被成功拦截");
+
+        log.info("✅ 异常场景测试通过：坏文件被成功拦截");
     }
 
     @Test
@@ -95,16 +104,23 @@ public class StudentServiceTest {
         field.setAccessible(true);
         field.set(service, mockDao);
 
-        // 4. 执行测试
+        // 4. 加日志：测试开始
+        log.info("测试日志输出：开始测试重复与非法数据导入，共 5 行数据...");
+
+        // 5. 执行测试
         StudentService.ImportResult result = service.importStudents(1, inputStream);
 
-        // 5. 核心断言
+        // 6. 打印测试统计结果
+        log.debug("测试统计结果: success={}, duplicate={}, invalid={}",
+                result.successCount, result.duplicateCount, result.invalidCount);
+
+        // 7. 核心断言
         assertEquals(5, result.totalCount, "总行数应为 5（ExcelUtil 返回全部行）");
         assertEquals(2, result.successCount, "成功导入应为 2 条（张三、王五）");
         assertEquals(2, result.duplicateCount, "重复应跳过 2 条（内部重复1条，库内重复1条）");
         assertEquals(1, result.invalidCount, "非法数据应为 1 条（由 Service 统计）");
 
         EasyMock.verify(mockDao, mockExamDao);
-        System.out.println("✅ 核心业务测试通过：内部重复、DB重复、非法数据完美覆盖！");
+        log.info("✅ 核心业务测试通过：内部重复、DB重复、非法数据完美覆盖！");
     }
 }
