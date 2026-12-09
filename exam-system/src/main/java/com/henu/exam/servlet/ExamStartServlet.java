@@ -1,6 +1,7 @@
 package com.henu.exam.servlet;
 
 import com.henu.exam.dao.ExamDao;
+import com.henu.exam.dao.SystemConfigDao;
 import com.henu.exam.entity.Exam;
 import com.henu.exam.entity.User;
 import com.henu.exam.util.JsonUtil;
@@ -21,7 +22,6 @@ import java.util.Map;
 // 开启考试接口
 public class ExamStartServlet extends HttpServlet {
     private static final Logger log = LogUtil.getLogger(ExamStartServlet.class);
-    private static final int TIME_DEVIATION_MINUTES = 15; // 允许时间偏差15分钟
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
@@ -59,17 +59,18 @@ public class ExamStartServlet extends HttpServlet {
                         result.put("code", 400);
                         result.put("msg", "当前已有考试进行中，同一时间只允许开启一场");
                     } else {
-                        // 2. 校验时间偏差
+                        // 2. 校验时间偏差（阈值读系统配置，默认 15 分钟）
+                        int deviation = new SystemConfigDao().getInt("manual_open_threshold", 15);
                         long minutes = Duration.between(LocalDateTime.now(), exam.getStartTime()).toMinutes();
-                        if (Math.abs(minutes) > TIME_DEVIATION_MINUTES) {
+                        if (Math.abs(minutes) > deviation) {
                             result.put("code", 400);
-                            result.put("msg", "不在允许开启时间范围内（偏差±" + TIME_DEVIATION_MINUTES + "分钟）");
+                            result.put("msg", "不在允许开启时间范围内（偏差±" + deviation + "分钟）");
                         } else {
                             // 3. 开启考试
                             int rows = examDao.startExam(exam.getId());
                             if (rows > 0) {
                                 // 关键埋点：记录开启日志 (INFO)
-                                log.info("考试开启成功, examId={}, operator={}", exam.getId(), operator);
+                                log.info("考试开启成功, examId={}, operator={}, 允许偏差={}分钟", exam.getId(), operator, deviation);
                                 result.put("code", 200);
                                 result.put("msg", "考试已开启");
                             } else {

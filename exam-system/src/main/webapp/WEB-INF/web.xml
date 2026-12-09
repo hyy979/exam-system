@@ -10,6 +10,11 @@
         <listener-class>com.henu.exam.servlet.InitAdminListener</listener-class>
     </listener>
 
+    <!-- 考试自动开启 / 自动结束定时任务（#48） -->
+    <listener>
+        <listener-class>com.henu.exam.listener.ExamAutoTaskListener</listener-class>
+    </listener>
+
     <!-- ========== 2. 过滤器（请求先经过） ========== -->
     <!-- 统一字符编码过滤器 -->
     <filter>
