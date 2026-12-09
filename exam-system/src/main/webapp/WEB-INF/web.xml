@@ -10,6 +10,11 @@
         <listener-class>com.henu.exam.servlet.InitAdminListener</listener-class>
     </listener>
 
+    <!-- 考试自动开启 / 自动结束定时任务（#48） -->
+    <listener>
+        <listener-class>com.henu.exam.listener.ExamAutoTaskListener</listener-class>
+    </listener>
+
     <!-- ========== 2. 过滤器（请求先经过） ========== -->
     <!-- 统一字符编码过滤器 -->
     <filter>
@@ -179,7 +184,6 @@
     </servlet-mapping>
 
     <!-- 3.4 学生端登录与进入考试（#32） -->
-    <!-- 学生登录：只校验学号 + 姓名，不绑 IP、不带 examId -->
     <servlet>
         <servlet-name>StudentLoginServlet</servlet-name>
         <servlet-class>com.henu.exam.servlet.StudentLoginServlet</servlet-class>
@@ -189,7 +193,6 @@
         <url-pattern>/api/student/login</url-pattern>
     </servlet-mapping>
 
-    <!-- 学生进入考试：校验考试状态、名单、一学号一 IP 绑定 -->
     <servlet>
         <servlet-name>StudentEnterExamServlet</servlet-name>
         <servlet-class>com.henu.exam.servlet.StudentEnterExamServlet</servlet-class>

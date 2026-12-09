@@ -153,6 +153,7 @@ INSERT INTO `system_config` VALUES ('page_size', '10', '分页查询每页记录
 INSERT INTO `system_config` VALUES ('timer_interval', '60', '定时任务检查周期（秒）', '2026-11-03 17:18:54');
 INSERT INTO `system_config` VALUES ('upload_max_size', '52428800', '学生上传文件最大字节数（默认50MB）', '2026-11-03 17:18:54');
 INSERT INTO `system_config` VALUES ('upload_min_size', '0', '学生上传文件最小字节数', '2026-11-03 17:18:54');
+INSERT INTO `system_config` VALUES ('notice_keep_minutes', '120', '通知保留时长（分钟）', NOW());
 
 -- ----------------------------
 -- Table structure for user
