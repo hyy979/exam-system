@@ -38,19 +38,11 @@ CREATE TABLE `exam`  (
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `idx_creator`(`creator_id` ASC) USING BTREE,
   INDEX `idx_status`(`status` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 12 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '考试表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '考试表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Records of exam
 -- ----------------------------
-INSERT INTO `exam` VALUES (1, 'Java程序设计期末测试', '2026-11-11 15:00:00', 0, 120, 0, 1, NULL, '期末上机考试', NULL, NULL, 0, '2026-11-11 17:44:34');
-INSERT INTO `exam` VALUES (3, 'Java程序设计期末测试', '2026-11-11 17:57:00', 0, 120, 2, 1, NULL, '期末上机考试', '2026-11-11 17:48:09', '2026-11-11 17:48:25', 0, '2026-11-11 17:47:38');
-INSERT INTO `exam` VALUES (4, 'Java程序设计期末测试', '2026-11-11 17:57:00', 0, 120, 0, 1, NULL, '期末上机考试', NULL, NULL, 0, '2026-11-11 17:50:35');
-INSERT INTO `exam` VALUES (5, 'Java程序设计期末测试2', '2026-11-11 17:57:00', 0, 120, 0, 1, NULL, '期末上机考试', NULL, NULL, 0, '2026-11-11 17:50:39');
-INSERT INTO `exam` VALUES (6, 'Java程序设计期末测试2', '2026-11-11 17:57:00', 1, 120, 0, 1, NULL, '期末上机考试', NULL, NULL, 0, '2026-11-11 17:50:51');
-INSERT INTO `exam` VALUES (7, '1', '2026-11-11 18:30:00', 1, 120, 2, 1, NULL, '期末上机考试', '2026-11-11 18:31:27', '2026-11-11 18:31:29', 0, '2026-11-11 18:26:29');
-INSERT INTO `exam` VALUES (8, 'A', '2026-11-11 18:30:00', 0, 120, 2, 1, NULL, '', '2026-11-11 18:33:05', '2026-11-16 17:29:26', 0, '2026-11-11 18:32:26');
-INSERT INTO `exam` VALUES (10, 'B', '2026-11-16 17:33:00', 1, 100, 2, 1, NULL, '修改后的说明', '2026-11-16 17:29:34', '2026-11-16 17:30:38', 0, '2026-11-16 17:28:28');
 
 -- ----------------------------
 -- Table structure for login_bind
