@@ -20,7 +20,7 @@
 
 在 Learner Lab 中 Start Lab，进入 EC2 控制台创建实例：
 
-- AMI 选择 Ubuntu 24.04 LTS（Learner Lab 快速列表中无无后缀的 Ubuntu 22.04，不要选带 SQL Server 的付费镜像）
+- AMI 选择 Ubuntu 24.04 LTS（Learner Lab 快速列表中无后缀的 Ubuntu 22.04，不要选带 SQL Server 的付费镜像）
 - 实例类型 t3.medium（2 核 4 GiB；t3.micro / t3.small 内存不足，MySQL 易被 OOM 杀掉）
 - 密钥对选择 `vockey`，不要新建
 - 存储 20 GiB gp3
