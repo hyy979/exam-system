@@ -204,6 +204,22 @@
         <url-pattern>/api/student/enterExam</url-pattern>
     </servlet-mapping>
 
+    <!-- 学生提交答卷 -->
+    <servlet>
+        <servlet-name>SubmitAnswerServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.SubmitAnswerServlet</servlet-class>
+        <!-- 组长要求的大小限制：单文件 50MB，总请求 100MB -->
+        <multipart-config>
+            <max-file-size>52428800</max-file-size>
+            <max-request-size>104857600</max-request-size>
+            <file-size-threshold>0</file-size-threshold>
+        </multipart-config>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>SubmitAnswerServlet</servlet-name>
+        <url-pattern>/api/student/submit</url-pattern>
+    </servlet-mapping>
+
     <!-- ========== 4. 欢迎页 ========== -->
     <welcome-file-list>
         <welcome-file>student_login.jsp</welcome-file>
