@@ -8,6 +8,7 @@ import com.henu.exam.entity.Student;
 import com.henu.exam.entity.Submission;
 import com.henu.exam.entity.User;
 import com.henu.exam.exception.BusinessException;
+import com.henu.exam.util.IpUtil;
 import com.henu.exam.util.JsonUtil;
 import com.henu.exam.util.LogUtil;
 import jakarta.servlet.ServletException;
@@ -53,7 +54,14 @@ public class SubmitAnswerServlet extends HttpServlet {
             if (examIdStr == null || examIdStr.trim().isEmpty()) {
                 throw new BusinessException("缺少考试ID参数");
             }
-            Integer examId = Integer.parseInt(examIdStr);
+
+            // 组长建议 4：兜底考试ID格式错误
+            Integer examId;
+            try {
+                examId = Integer.parseInt(examIdStr);
+            } catch (NumberFormatException e) {
+                throw new BusinessException("考试ID格式错误");
+            }
 
             // 1. 校验考试状态 (必须进行中 status=1)
             Exam exam = examDao.getById(examId);
@@ -83,35 +91,43 @@ public class SubmitAnswerServlet extends HttpServlet {
                 throw new BusinessException("仅支持上传 pdf/doc/docx/zip/rar/txt 格式的文件");
             }
 
-            // 5. 准备存储路径 {examId}/{学号}
+            // 5. 准备存储路径 {examId}/{学号} (组长要求：去掉了 exam_files)
             Properties prop = new Properties();
             try (InputStream is = this.getClass().getClassLoader().getResourceAsStream("db.properties")) {
                 prop.load(is);
             }
             String basePath = prop.getProperty("upload.base_path", "./upload");
-            // 注意：这里如果你们有专门存学生答案的根目录，请自行调整
-            File studentDir = new File(basePath + File.separator + "exam_files" + File.separator + examId + File.separator + studentNo);
+            // 核心修改点：去掉了 "exam_files"
+            File studentDir = new File(basePath + File.separator + examId + File.separator + studentNo);
 
-            // 6. 清空旧文件（保证只有最后一份）
-            if (studentDir.exists()) {
-                File[] oldFiles = studentDir.listFiles();
-                if (oldFiles != null) {
-                    for (File f : oldFiles) {
-                        f.delete();
-                    }
-                }
-            } else {
+            if (!studentDir.exists()) {
                 studentDir.mkdirs();
             }
 
-            // 7. 保存新文件（多次同名覆盖）
-            File destFile = new File(studentDir, fileName);
+            // 6. 组长建议 3：先写临时文件，成功后再替换
+            File tempFile = new File(studentDir, fileName + ".tmp");
             try (InputStream in = filePart.getInputStream()) {
-                Files.copy(in, destFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                Files.copy(in, tempFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
 
-            // 8. 记录到数据库
-            String clientIp = req.getRemoteAddr(); // 如果有 IPUtil 可替换为 IPUtil.getClientIp(req)
+            // 临时文件写成功了，再清理旧文件
+            File[] oldFiles = studentDir.listFiles();
+            if (oldFiles != null) {
+                for (File f : oldFiles) {
+                    // 跳过刚存的临时文件
+                    if (!f.getName().equals(fileName + ".tmp")) {
+                        f.delete();
+                    }
+                }
+            }
+
+            // 将临时文件重命名为正式文件
+            File destFile = new File(studentDir, fileName);
+            tempFile.renameTo(destFile);
+
+            // 7. 记录到数据库
+            // 组长建议 1：使用 IpUtil 获取真实 IP
+            String clientIp = IpUtil.getClientIp(req);
             Submission submission = new Submission();
             submission.setExamId(examId);
             submission.setStudentId(student.getId());
@@ -119,10 +135,9 @@ public class SubmitAnswerServlet extends HttpServlet {
             submission.setFileSize(filePart.getSize());
             submission.setIpAddress(clientIp);
 
-            // 这里的 insertOrUpdate 就是你之前写好的，按唯一键更新
             submissionDao.insertOrUpdate(submission);
 
-            // 9. 返回给前端的数据
+            // 8. 返回给前端的数据
             SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
             Map<String, Object> data = new HashMap<>();
             data.put("fileName", fileName);
@@ -140,6 +155,12 @@ public class SubmitAnswerServlet extends HttpServlet {
             log.warn("学生提交答卷受限: {}", e.getMessage());
             result.put("code", 400);
             result.put("msg", e.getMessage());
+            resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
+        } catch (IllegalStateException e) {
+            // 组长建议 2：捕获超过 50MB 的容器异常
+            log.warn("文件上传超出大小限制");
+            result.put("code", 400);
+            result.put("msg", "文件大小不能超过 50MB");
             resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
         } catch (Exception e) {
             log.error("学生提交答卷发生系统异常", e);
