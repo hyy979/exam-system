@@ -1,5 +1,6 @@
 package com.henu.exam.entity;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
 public class Submission {
@@ -10,6 +11,8 @@ public class Submission {
     private Long fileSize;
     private Date submitTime;
     private String ipAddress;
+    // 成绩，null 表示未批改（#54）
+    private BigDecimal score;
 
     // 生成 Getter 和 Setter (Alt + Insert 快捷键)
     public Integer getId() { return id; }
@@ -26,4 +29,6 @@ public class Submission {
     public void setSubmitTime(Date submitTime) { this.submitTime = submitTime; }
     public String getIpAddress() { return ipAddress; }
     public void setIpAddress(String ipAddress) { this.ipAddress = ipAddress; }
+    public BigDecimal getScore() { return score; }
+    public void setScore(BigDecimal score) { this.score = score; }
 }

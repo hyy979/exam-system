@@ -220,6 +220,38 @@
         <url-pattern>/api/student/submit</url-pattern>
     </servlet-mapping>
 
+    <!-- ========== 3.5 成绩录入与查询（#54） ========== -->
+    <servlet>
+        <servlet-name>ScoreSaveServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.ScoreSaveServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>ScoreSaveServlet</servlet-name>
+        <url-pattern>/api/exam/saveScore</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>ScoreSaveServlet</servlet-name>
+        <url-pattern>/api/exam/saveScores</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>ScoreListServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.ScoreListServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>ScoreListServlet</servlet-name>
+        <url-pattern>/api/exam/scoreList</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>StudentScoreServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.StudentScoreServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>StudentScoreServlet</servlet-name>
+        <url-pattern>/api/student/myScores</url-pattern>
+    </servlet-mapping>
+
     <!-- ========== 4. 欢迎页 ========== -->
     <welcome-file-list>
         <welcome-file>student_login.jsp</welcome-file>
