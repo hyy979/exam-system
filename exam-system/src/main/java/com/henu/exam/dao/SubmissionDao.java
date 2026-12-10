@@ -3,6 +3,7 @@ package com.henu.exam.dao;
 import com.henu.exam.entity.Submission;
 import com.henu.exam.util.DBUtil;
 
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,7 +13,9 @@ public class SubmissionDao {
 
     // 查询某场考试的所有提交记录（打包下载时用）
     public List<Submission> listByExamId(Integer examId) throws SQLException {
-        String sql = "select id, exam_id as examId, student_id as studentId, file_name as fileName, file_size as fileSize, submit_time as submitTime, ip_address as ipAddress from submission where exam_id = ?";
+        String sql = "select id, exam_id as examId, student_id as studentId, file_name as fileName, " +
+                "file_size as fileSize, submit_time as submitTime, ip_address as ipAddress, score as score " +
+                "from submission where exam_id = ?";
         List<Map<String, Object>> mapList = DBUtil.queryList(sql, examId);
         List<Submission> list = new ArrayList<>();
         for (Map<String, Object> map : mapList) {
@@ -24,6 +27,8 @@ public class SubmissionDao {
             sub.setFileSize((Long) map.get("fileSize"));
             sub.setSubmitTime((java.util.Date) map.get("submitTime"));
             sub.setIpAddress((String) map.get("ipAddress"));
+            Object score = map.get("score");
+            sub.setScore(score == null ? null : new BigDecimal(score.toString()));
             list.add(sub);
         }
         return list;
@@ -36,5 +41,36 @@ public class SubmissionDao {
                 "on duplicate key update file_name=?, file_size=?, submit_time=CURRENT_TIMESTAMP, ip_address=?";
         return DBUtil.executeUpdate(sql, sub.getExamId(), sub.getStudentId(), sub.getFileName(), sub.getFileSize(), sub.getIpAddress(),
                 sub.getFileName(), sub.getFileSize(), sub.getIpAddress());
+    }
+
+    // 录入成绩：只更新已存在的提交记录，返回影响行数（0 表示该学生本场没有提交）
+    public int updateScore(Integer examId, Integer studentId, BigDecimal score) throws SQLException {
+        String sql = "update submission set score = ? where exam_id = ? and student_id = ?";
+        return DBUtil.executeUpdate(sql, score, examId, studentId);
+    }
+
+    // 教师端：某场考试的学生成绩列表（student 左连 submission，没交卷的学生也要列出来）
+    public List<Map<String, Object>> listScoresByExam(Integer examId) throws SQLException {
+        String sql = "select s.id as studentId, s.student_no as studentNo, s.name as studentName, " +
+                "s.class_name as className, sub.id as submissionId, sub.file_name as fileName, " +
+                "sub.submit_time as submitTime, sub.score as score " +
+                "from student s " +
+                "left join submission sub on sub.exam_id = s.exam_id and sub.student_id = s.id " +
+                "where s.exam_id = ? " +
+                "order by s.student_no";
+        return DBUtil.queryList(sql, examId);
+    }
+
+    // 学生端：按学号查本人所有已结束考试的成绩（学号可能出现在多场考试的名单里）
+    public List<Map<String, Object>> listScoresByStudentNo(String studentNo) throws SQLException {
+        String sql = "select e.id as examId, e.name as examName, e.status as examStatus, " +
+                "e.start_time as startTime, e.actual_end_time as actualEndTime, " +
+                "sub.submit_time as submitTime, sub.file_name as fileName, sub.score as score " +
+                "from student s " +
+                "join exam e on e.id = s.exam_id " +
+                "left join submission sub on sub.exam_id = s.exam_id and sub.student_id = s.id " +
+                "where s.student_no = ? and e.status >= 2 " +
+                "order by e.start_time desc";
+        return DBUtil.queryList(sql, studentNo);
     }
 }
