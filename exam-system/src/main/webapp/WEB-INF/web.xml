@@ -274,6 +274,24 @@
         <url-pattern>/api/exam/bindList</url-pattern>
     </servlet-mapping>
 
+    <!-- ========== 3.7 学生端查询接口（#47） ========== -->
+    <servlet>
+        <servlet-name>StudentQueryServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.StudentQueryServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>StudentQueryServlet</servlet-name>
+        <url-pattern>/api/student/myExams</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>StudentQueryServlet</servlet-name>
+        <url-pattern>/api/student/submissions</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>StudentQueryServlet</servlet-name>
+        <url-pattern>/api/student/downloadMyFile</url-pattern>
+    </servlet-mapping>
+
     <!-- ========== 4. 欢迎页 ========== -->
     <welcome-file-list>
         <welcome-file>student_login.jsp</welcome-file>

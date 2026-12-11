@@ -80,4 +80,49 @@ public class SubmissionDao {
                 "order by e.start_time desc";
         return DBUtil.queryList(sql, studentNo);
     }
+
+    // 【#47】学生端：本人在某场考试的提交记录
+    public List<Map<String, Object>> listByExamAndStudentNo(Integer examId, String studentNo) throws SQLException {
+        String sql = "select sub.id as id, sub.file_name as fileName, "
+                + "sub.file_size as fileSize, sub.submit_time as submitTime "
+                + "from submission sub "
+                + "join student s on s.id = sub.student_id "
+                + "where sub.exam_id = ? and s.student_no = ? "
+                + "order by sub.submit_time desc";
+        return DBUtil.queryList(sql, examId, studentNo);
+    }
+
+    // 【#47】学生端下载本人答卷：按 examId + 学号取单条提交记录
+    public Submission findByExamAndStudentNo(Integer examId, String studentNo) throws SQLException {
+        String sql = "select sub.id, sub.exam_id as examId, sub.student_id as studentId, "
+                + "sub.file_name as fileName, sub.file_size as fileSize, "
+                + "sub.submit_time as submitTime, sub.ip_address as ipAddress, sub.score as score "
+                + "from submission sub "
+                + "join student s on s.id = sub.student_id "
+                + "where sub.exam_id = ? and s.student_no = ?";
+        Map<String, Object> map = DBUtil.queryOne(sql, examId, studentNo);
+        return map == null ? null : mapToSubmission(map);
+    }
+
+    // 【#47】Map 转 Submission，时间字段兼容 Connector/J 8 的 LocalDateTime
+    private Submission mapToSubmission(Map<String, Object> map) {
+        Submission sub = new Submission();
+        sub.setId((Integer) map.get("id"));
+        sub.setExamId((Integer) map.get("examId"));
+        sub.setStudentId((Integer) map.get("studentId"));
+        sub.setFileName((String) map.get("fileName"));
+        Object fileSize = map.get("fileSize");
+        sub.setFileSize(fileSize instanceof Number ? ((Number) fileSize).longValue() : null);
+        Object submitTime = map.get("submitTime");
+        if (submitTime instanceof java.time.LocalDateTime) {
+            sub.setSubmitTime(java.sql.Timestamp.valueOf((java.time.LocalDateTime) submitTime));
+        } else if (submitTime instanceof java.util.Date) {
+            sub.setSubmitTime((java.util.Date) submitTime);
+        }
+        sub.setIpAddress((String) map.get("ipAddress"));
+        Object score = map.get("score");
+        sub.setScore(score == null ? null : new BigDecimal(score.toString()));
+        return sub;
+    }
+
 }
