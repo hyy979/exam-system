@@ -13,6 +13,8 @@
     </div>
 </div>
 
+<div id="pageTip" class="alert alert-warning py-2" style="display:none; font-size:13.5px;"></div>
+
 <div class="panel" style="margin-bottom:0;">
     <div class="panel-title">考试列表</div>
     <table class="flat-table">
@@ -21,7 +23,7 @@
                 <th>考试名称</th>
                 <th style="width:230px;">考试时间</th>
                 <th style="width:110px;">状态</th>
-                <th style="width:300px;">操作</th>
+                <th style="width:320px;">操作</th>
             </tr>
         </thead>
         <tbody id="examBody">
@@ -56,15 +58,41 @@
         return { text: '已清理', cls: 'st-ended' };
     }
 
+    function showTip(text) {
+        var box = document.getElementById('pageTip');
+        box.innerText = text;
+        box.style.display = 'block';
+        box.scrollIntoView({ block: 'center' });
+    }
+
+    function emptyRow(text) {
+        document.getElementById('examBody').innerHTML =
+            '<tr><td colspan="4"><div class="empty-tip">' + esc(text) + '</div></td></tr>';
+        document.getElementById('examCount').innerText = '0';
+    }
+
     function loadExams() {
-        fetch(CTX + '/api/exam/list')
-            .then(function (r) { return r.json(); })
+        fetch(CTX + '/api/student/myExams', { credentials: 'same-origin' })
+            .then(function (r) {
+                if (r.status === 404) {
+                    emptyRow('考试列表接口（/api/student/myExams）尚未上线，后端合入后本页自动生效');
+                    return null;
+                }
+                return r.json();
+            })
             .then(function (res) {
-                if (res.code === 401) { location.href = CTX + '/student_login.jsp'; return; }
-                if (res.code !== 200) { alert(res.msg || '考试列表加载失败'); return; }
+                if (!res) return;
+                if (res.code === 401 || res.code === 403) {
+                    location.href = CTX + '/student_login.jsp';
+                    return;
+                }
+                if (res.code !== 200) {
+                    emptyRow(res.msg || '考试列表加载失败');
+                    return;
+                }
                 render(res.data || []);
             })
-            .catch(function () { alert('考试列表加载失败，请稍后重试'); });
+            .catch(function () { emptyRow('考试列表加载失败，请稍后重试'); });
     }
 
     function render(list) {
@@ -84,7 +112,8 @@
             tr.appendChild(tdName);
 
             var tdTime = document.createElement('td');
-            tdTime.innerHTML = fmt(e.startTime);
+            tdTime.innerHTML = fmt(e.startTime)
+                + (e.duration ? '<br><span style="color:#9ca3af;">时长 ' + esc(e.duration) + ' 分钟</span>' : '');
             tr.appendChild(tdTime);
 
             var tdStatus = document.createElement('td');
@@ -92,19 +121,59 @@
             tr.appendChild(tdStatus);
 
             var tdOps = document.createElement('td');
-            var ops = '<a class="btn-mini" href="' + CTX + '/student_notice.jsp?examId=' + e.id + '">查看通知</a>';
+            var ops = '<a class="btn-mini" href="' + CTX + '/student_notice.jsp?examId=' + encodeURIComponent(e.id) + '">查看通知</a>';
             if (e.status === 1) {
-                ops += ' <a class="btn-mini ms-1" style="border-color:#4f6ef7;color:#4f6ef7;" href="' + CTX + '/student_answer.jsp?examId=' + e.id + '">进入考试</a>';
+                ops += ' <a class="btn-mini ms-1" style="border-color:#4f6ef7;color:#4f6ef7;" href="javascript:void(0)" onclick="enterExam(' + e.id + ', this)">进入考试</a>';
             } else if (e.status === 0) {
                 ops += ' <span class="btn-mini ms-1" style="color:#9ca3af;border-color:#e5e7eb;cursor:not-allowed;">尚未开始</span>';
             } else {
-                ops += ' <a class="btn-mini ms-1" href="' + CTX + '/student_submit_record.jsp?examId=' + e.id + '">查看成绩</a>';
+                ops += ' <a class="btn-mini ms-1" href="' + CTX + '/student_submit_record.jsp?examId=' + encodeURIComponent(e.id) + '">查看提交</a>';
+                ops += ' <a class="btn-mini ms-1" href="' + CTX + '/student_score.jsp?examId=' + encodeURIComponent(e.id) + '">查看成绩</a>';
             }
             tdOps.innerHTML = ops;
             tr.appendChild(tdOps);
 
             tbody.appendChild(tr);
         });
+    }
+
+    function enterExam(examId, btn) {
+        var oldText = btn.innerText;
+        btn.innerText = '校验中…';
+        btn.style.pointerEvents = 'none';
+        btn.style.opacity = '0.6';
+        document.getElementById('pageTip').style.display = 'none';
+
+        var body = new URLSearchParams();
+        body.append('examId', examId);
+
+        fetch(CTX + '/api/student/enterExam', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+            body: body.toString(),
+            credentials: 'same-origin'
+        })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (res.code === 200) {
+                    location.href = CTX + '/student_answer.jsp?examId=' + encodeURIComponent(examId);
+                    return;
+                }
+                if (res.code === 401) {
+                    location.href = CTX + '/student_login.jsp';
+                    return;
+                }
+                showTip(res.msg || '进入考试失败，请联系监考教师');
+                btn.innerText = oldText;
+                btn.style.pointerEvents = '';
+                btn.style.opacity = '';
+            })
+            .catch(function () {
+                showTip('网络异常，请稍后重试');
+                btn.innerText = oldText;
+                btn.style.pointerEvents = '';
+                btn.style.opacity = '';
+            });
     }
 
     loadExams();
