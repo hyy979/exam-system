@@ -24,8 +24,15 @@ public class SubmissionDao {
             sub.setExamId((Integer) map.get("examId"));
             sub.setStudentId((Integer) map.get("studentId"));
             sub.setFileName((String) map.get("fileName"));
-            sub.setFileSize((Long) map.get("fileSize"));
-            sub.setSubmitTime((java.util.Date) map.get("submitTime"));
+            Object fileSize = map.get("fileSize");
+            sub.setFileSize(fileSize instanceof Number ? ((Number) fileSize).longValue() : null);
+            // Connector/J 8 对 DATETIME 返回 LocalDateTime，不能直接强转成 Date
+            Object submitTime = map.get("submitTime");
+            if (submitTime instanceof java.time.LocalDateTime) {
+                sub.setSubmitTime(java.sql.Timestamp.valueOf((java.time.LocalDateTime) submitTime));
+            } else if (submitTime instanceof java.util.Date) {
+                sub.setSubmitTime((java.util.Date) submitTime);
+            }
             sub.setIpAddress((String) map.get("ipAddress"));
             Object score = map.get("score");
             sub.setScore(score == null ? null : new BigDecimal(score.toString()));

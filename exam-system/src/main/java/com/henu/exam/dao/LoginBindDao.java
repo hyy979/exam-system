@@ -82,7 +82,48 @@ public class LoginBindDao {
         return DBUtil.executeUpdate(sql, id);
     }
 
-    // Map 转实体（datetime 出来是 Timestamp，要转 LocalDateTime）
+    // ==================== #36 考中监控与解除锁定 ====================
+
+    // 解除锁定：按考试 + 学生删除绑定记录（不动 submission，学生可重新登录）
+    public int deleteByExamAndStudent(Integer examId, Integer studentId) throws SQLException {
+        String sql = "delete from login_bind where exam_id = ? and student_id = ?";
+        return DBUtil.executeUpdate(sql, examId, studentId);
+    }
+
+    // 绑定明细：ip、studentNo 都可为空，为空则不过滤
+    public List<Map<String, Object>> listBindDetail(Integer examId, String ip, String studentNo) throws SQLException {
+        StringBuilder sql = new StringBuilder(
+                "select b.id as id, b.student_id as studentId, s.student_no as studentNo, "
+                        + "s.name as studentName, s.class_name as className, "
+                        + "b.ip_address as ipAddress, b.login_time as loginTime "
+                        + "from login_bind b left join student s on s.id = b.student_id "
+                        + "where b.exam_id = ?");
+        List<Object> args = new ArrayList<>();
+        args.add(examId);
+        if (ip != null && !ip.trim().isEmpty()) {
+            sql.append(" and b.ip_address = ?");
+            args.add(ip.trim());
+        }
+        if (studentNo != null && !studentNo.trim().isEmpty()) {
+            sql.append(" and s.student_no = ?");
+            args.add(studentNo.trim());
+        }
+        sql.append(" order by b.login_time desc");
+        return DBUtil.queryList(sql.toString(), args.toArray());
+    }
+
+    // 已登录人数：按学生去重，避免同一学生多条绑定把数字撑大
+    public int countStudentByExamId(Integer examId) throws SQLException {
+        String sql = "select count(distinct b.student_id) as cnt from login_bind b where b.exam_id = ?";
+        Map<String, Object> map = DBUtil.queryOne(sql, examId);
+        if (map == null) {
+            return 0;
+        }
+        Object cnt = map.get("cnt");
+        return cnt instanceof Number ? ((Number) cnt).intValue() : 0;
+    }
+
+    // Map 转实体（Connector/J 8 的 DATETIME 出来是 LocalDateTime，也要兼容 Timestamp）
     private LoginBind mapToBind(Map<String, Object> map) {
         LoginBind bind = new LoginBind();
         bind.setId((Integer) map.get("id"));
@@ -92,6 +133,8 @@ public class LoginBindDao {
         Object t = map.get("loginTime");
         if (t instanceof Timestamp) {
             bind.setLoginTime(((Timestamp) t).toLocalDateTime());
+        } else if (t instanceof java.time.LocalDateTime) {
+            bind.setLoginTime((java.time.LocalDateTime) t);
         }
         return bind;
     }
