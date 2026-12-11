@@ -1,6 +1,8 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%
-    if (session.getAttribute("loginUser") == null) {
+    Object guardObj = session.getAttribute("loginUser");
+    com.henu.exam.entity.User guardUser = (guardObj instanceof com.henu.exam.entity.User) ? (com.henu.exam.entity.User) guardObj : null;
+    if (guardUser == null || guardUser.getRole() == null || guardUser.getRole() != 3) {
         response.sendRedirect(request.getContextPath() + "/student_login.jsp");
         return;
     }
