@@ -252,6 +252,28 @@
         <url-pattern>/api/student/myScores</url-pattern>
     </servlet-mapping>
 
+    <!-- ========== 3.6 考中监控与解除锁定（#36） ========== -->
+    <servlet>
+        <servlet-name>ExamMonitorServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.ExamMonitorServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>ExamMonitorServlet</servlet-name>
+        <url-pattern>/api/exam/statistics</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>ExamMonitorServlet</servlet-name>
+        <url-pattern>/api/exam/monitor</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>ExamMonitorServlet</servlet-name>
+        <url-pattern>/api/exam/unbindStudent</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>ExamMonitorServlet</servlet-name>
+        <url-pattern>/api/exam/bindList</url-pattern>
+    </servlet-mapping>
+
     <!-- ========== 4. 欢迎页 ========== -->
     <welcome-file-list>
         <welcome-file>student_login.jsp</welcome-file>
