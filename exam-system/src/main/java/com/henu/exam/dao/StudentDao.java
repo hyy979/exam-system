@@ -85,4 +85,16 @@ public class StudentDao {
         if (map == null) return null;
         return mapToStudent(map);
     }
+
+    // 【#47】学生端：按学号查本人所在名单对应的考试（已清理 status=3 不返回）
+    public List<Map<String, Object>> listMyExams(String studentNo) throws SQLException {
+        String sql = "select e.id as id, e.name as name, e.start_time as startTime, "
+                + "e.duration as duration, e.status as status, e.actual_start_time as actualStartTime "
+                + "from student s "
+                + "join exam e on e.id = s.exam_id "
+                + "where s.student_no = ? and e.status in (0, 1, 2) "
+                + "order by e.start_time desc";
+        return DBUtil.queryList(sql, studentNo);
+    }
+
 }
