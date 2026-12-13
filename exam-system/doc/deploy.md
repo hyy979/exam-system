@@ -120,6 +120,7 @@ Environment=JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 Environment=CATALINA_HOME=/opt/tomcat
 Environment=CATALINA_BASE=/opt/tomcat
 Environment=CATALINA_PID=/opt/tomcat/temp/tomcat.pid
+Environment=EXAM_LOG_DIR=/opt/exam_data/logs
 ExecStart=/opt/tomcat/bin/startup.sh
 ExecStop=/opt/tomcat/bin/shutdown.sh
 Restart=on-failure
@@ -137,6 +138,8 @@ sudo systemctl enable tomcat
 sudo systemctl start tomcat
 systemctl is-active tomcat
 ```
+
+> 若不使用 systemd 而改用 `setenv.sh`，则在 `/opt/tomcat/bin/setenv.sh` 中写 `export EXAM_LOG_DIR=/opt/exam_data/logs`；该文件不入仓库。两种方式二选一。
 
 配好后实例重启、Lab 会话重新开始，Tomcat 都会自动拉起，不需要手工执行 `startup.sh`。
 
@@ -262,7 +265,7 @@ mysql -uexam -p'Exam@2026' exam_system -e "INSERT INTO user (username, password,
 - **页面 500 或白屏**：查看 `/opt/tomcat/logs/catalina.out` 与 `/opt/tomcat/logs/localhost.<日期>.log`，多数是 `db.properties` 未覆盖或账号密码不一致。
 - **`Access denied for user 'exam'@'localhost'`**：核对 `db.properties` 中的用户名密码与建库时是否一致。
 - **考试开启时间比预期晚 8 小时**：服务器时区仍为 UTC，按 3.1 节改为 `Asia/Shanghai` 并重启 MySQL。
-- **日志文件找不到**：`log4j2.xml` 中 `LOG_HOME` 是相对路径时会写到 Tomcat 启动目录下的 `logs`，按 6.3 节改为绝对路径。
+- **日志文件找不到**：日志目录由环境变量 `EXAM_LOG_DIR` 指定（服务器为 `/opt/exam_data/logs`），未设置时回落到 `catalina.base/logs`。检查 4.1 的 `tomcat.service` 是否带了 `EXAM_LOG_DIR`，以及 `/opt/exam_data/logs` 目录 Tomcat 用户是否可写。
 - **上传文件 413**：请求体超过 Tomcat 限制，需在 `conf/server.xml` 的 Connector 上调整 `maxPostSize` / `maxSwallowSize`。
 - **中文乱码**：确认库与表字符集为 `utf8mb4`，且 `jdbc.url` 带 `characterEncoding=utf8`。
 - **不能点 Reset Lab**：会重置整个环境并删除实例，只能 End Lab。
