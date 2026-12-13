@@ -99,7 +99,10 @@ public class CleanExamServlet extends HttpServlet {
             studentDao.deleteByExamId(examId);
 
             // 8. 考试状态置为 3（已清理）
-            examDao.markCleaned(examId);
+            int cleaned = examDao.markCleaned(examId);
+            if (cleaned <= 0) {
+                throw new BusinessException("考试状态更新失败，请重试");
+            }
 
             // 9. 删除文件：试卷目录 + 答卷目录（文件缺失容错跳过）
             Properties prop = new Properties();
