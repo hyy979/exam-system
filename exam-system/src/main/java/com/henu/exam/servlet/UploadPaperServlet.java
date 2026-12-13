@@ -1,6 +1,7 @@
 package com.henu.exam.servlet;
 
 import com.henu.exam.dao.ExamDao;
+import com.henu.exam.dao.SystemConfigDao;
 import com.henu.exam.entity.Exam;
 import com.henu.exam.exception.BusinessException;
 import com.henu.exam.util.AuthUtil;
@@ -44,6 +45,10 @@ public class UploadPaperServlet extends HttpServlet {
         String examIdStr = req.getParameter("examId");
         String fileName = "未知文件";
 
+        // 上传大小阈值读配置 upload_max_size（字节，默认 50MB）
+        int maxSizeBytes = new SystemConfigDao().getInt("upload_max_size", 52428800);
+        long maxMb = maxSizeBytes / 1024 / 1024;
+
         try {
             if (examIdStr == null || examIdStr.trim().isEmpty()) {
                 throw new BusinessException("缺少考试ID参数");
@@ -63,8 +68,8 @@ public class UploadPaperServlet extends HttpServlet {
                 throw new BusinessException("未选择文件");
             }
 
-            if (filePart.getSize() > 50L * 1024 * 1024) {
-                throw new BusinessException("文件大小不能超过50MB");
+            if (filePart.getSize() > maxSizeBytes) {
+                throw new BusinessException("文件大小不能超过" + maxMb + "MB");
             }
 
             fileName = Paths.get(filePart.getSubmittedFileName()).getFileName().toString();
@@ -108,7 +113,7 @@ public class UploadPaperServlet extends HttpServlet {
             // 容器层抛出的文件大小超限异常
             log.warn("试卷上传超出容器大小限制, examId={}, fileName={}", examIdStr, fileName);
             result.put("code", 400);
-            result.put("msg", "文件大小不能超过50MB");
+            result.put("msg", "文件大小不能超过" + maxMb + "MB");
             resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
         } catch (BusinessException e) {
             // 记录业务异常

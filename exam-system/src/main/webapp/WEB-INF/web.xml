@@ -292,6 +292,20 @@
         <url-pattern>/api/student/downloadMyFile</url-pattern>
     </servlet-mapping>
 
+    <!-- ========== 3.8 系统配置管理（#48） ========== -->
+    <servlet>
+        <servlet-name>ConfigServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.ConfigServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>ConfigServlet</servlet-name>
+        <url-pattern>/api/config/list</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>ConfigServlet</servlet-name>
+        <url-pattern>/api/config/save</url-pattern>
+    </servlet-mapping>
+
     <!-- ========== 4. 欢迎页 ========== -->
     <welcome-file-list>
         <welcome-file>student_login.jsp</welcome-file>
