@@ -7,8 +7,11 @@ import com.henu.exam.entity.LoginBind;
 import com.henu.exam.entity.Student;
 import com.henu.exam.entity.Submission;
 import com.henu.exam.util.ExcelUtil;
+import com.henu.exam.util.LogUtil;
 import com.henu.exam.util.SubmissionRow;
+import org.apache.logging.log4j.Logger;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -23,35 +26,42 @@ public class SubmissionService {
     private SubmissionDao submissionDao = new SubmissionDao();
     private StudentDao studentDao = new StudentDao();
     private LoginBindDao loginBindDao = new LoginBindDao();
+    private static final Logger log = LogUtil.getLogger(SubmissionService.class);
 
     /**
-     * 功能 1：打包考试答卷
-     * 采用流式打包，不落中间目录，完美解决组长 P1 临时文件堆积问题
+     * 功能 1：打包考试答卷（包含提交记录.xls）
      */
     public File packAllSubmissions(Integer examId, File tempDir, String baseUploadPath) throws Exception {
         List<Submission> submissions = submissionDao.listByExamId(examId);
         if (submissions.isEmpty()) {
-            return null;
+            return null; // 无任何提交
         }
 
         if (!tempDir.exists()) {
             tempDir.mkdirs();
         }
 
-        // 生成的最终 ZIP 文件
         File zipFile = new File(tempDir, "exam_" + examId + "_all.zip");
-        // 采用 UTF-8 编码，防止中文乱码
         int fileCount = 0;
+
         try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(zipFile), java.nio.charset.StandardCharsets.UTF_8)) {
+
+            // 👇 核心新增：1. 先生成 Excel 并塞入 ZIP 根目录
+            byte[] excelBytes = generateSubmissionExcelBytes(examId);
+            if (excelBytes != null && excelBytes.length > 0) {
+                zos.putNextEntry(new ZipEntry("提交记录.xls"));
+                zos.write(excelBytes);
+                zos.closeEntry();
+            }
+
+            // 2. 遍历打包学生文件
             for (Submission sub : submissions) {
                 Student student = studentDao.findById(sub.getStudentId());
                 if (student == null) continue;
 
-                // P0 修复：路径口径统一改为 {examId}/{学号}
                 File sourceFile = new File(baseUploadPath + File.separator + examId + File.separator + student.getStudentNo() + File.separator + sub.getFileName());
 
                 if (sourceFile.exists()) {
-                    // P0 修复：根目录直接是 学号_姓名，不要外层考试文件夹
                     String entryName = student.getStudentNo() + "_" + student.getName() + "/" + sub.getFileName();
                     zos.putNextEntry(new ZipEntry(entryName));
 
@@ -65,28 +75,29 @@ public class SubmissionService {
                     zos.closeEntry();
                     fileCount++;
                 } else {
-                    System.out.println("警告：找不到学生原始提交文件 -> " + sourceFile.getAbsolutePath());
+                    // 组长要求：文件缺失跳过并记 WARN
+                    log.warn("打包时找不到学生原始提交文件, 已跳过 -> examId={}, studentNo={}, file={}", examId, student.getStudentNo(), sub.getFileName());
                 }
             }
         }
+
         if (fileCount == 0) {
-            if (zipFile.exists()) zipFile.delete(); // 删掉空文件
-            return null; // 返回 null，Servlet 会接住并提示 404
+            if (zipFile.exists()) zipFile.delete();
+            return null;
         }
         return zipFile;
     }
 
     /**
-     * 功能 2：导出提交信息到 Excel
+     * 提取公共方法：生成 Excel 字节流（供 ZIP 打包和 #39 导出接口共用）
      */
-    public void exportSubmissionInfo(Integer examId, OutputStream out) throws Exception {
+    public byte[] generateSubmissionExcelBytes(Integer examId) throws Exception {
         List<Student> students = studentDao.listByExamId(examId);
         List<Submission> submissions = submissionDao.listByExamId(examId);
-        // P1 修复：查询登录绑定表，用于判断是否登录
         List<LoginBind> loginBinds = loginBindDao.listByExamId(examId);
 
         List<SubmissionRow> rows = new ArrayList<>();
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss"); // P1 修复：时间格式
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 
         for (Student stu : students) {
             SubmissionRow row = new SubmissionRow();
@@ -94,14 +105,13 @@ public class SubmissionService {
             row.setStudentNo(stu.getStudentNo());
             row.setName(stu.getName());
 
-            // 默认未登录、未提交
             row.setLogged(false);
             row.setIp("");
             row.setSubmitted(false);
             row.setLastSubmitTime("");
             row.setFileName("");
 
-            // 1. 判断是否登录（查 login_bind 表）
+            // 判断登录
             for (LoginBind bind : loginBinds) {
                 if (bind.getStudentId().equals(stu.getId())) {
                     row.setLogged(true);
@@ -110,13 +120,11 @@ public class SubmissionService {
                 }
             }
 
-            // 2. 判断是否提交
+            // 判断提交
             for (Submission sub : submissions) {
                 if (sub.getStudentId().equals(stu.getId())) {
                     row.setSubmitted(true);
-                    // P1 修复：使用 SimpleDateFormat
-                    String timeStr = sub.getSubmitTime() != null ? sdf.format(sub.getSubmitTime()) : "";
-                    row.setLastSubmitTime(timeStr);
+                    row.setLastSubmitTime(sub.getSubmitTime() != null ? sdf.format(sub.getSubmitTime()) : "");
                     row.setFileName(sub.getFileName());
                     break;
                 }
@@ -124,7 +132,19 @@ public class SubmissionService {
             rows.add(row);
         }
 
-        // 注意：这里调用 ExcelUtil 导出
-        ExcelUtil.writeSubmissionExcel(out, rows);
+        try (ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+            ExcelUtil.writeSubmissionExcel(bos, rows);
+            return bos.toByteArray();
+        }
+    }
+
+    /**
+     * 功能 2：直接导出提交信息到 Excel (用于 #39 接口)
+     */
+    public void exportSubmissionInfo(Integer examId, OutputStream out) throws Exception {
+        byte[] bytes = generateSubmissionExcelBytes(examId);
+        if (bytes != null) {
+            out.write(bytes);
+        }
     }
 }

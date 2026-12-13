@@ -25,7 +25,6 @@ import java.util.Properties;
 public class SubmissionDownloadServlet extends HttpServlet {
     private SubmissionService submissionService = new SubmissionService();
     private ExamDao examDao = new ExamDao();
-    // 1. 引入日志
     private static final Logger log = LogUtil.getLogger(SubmissionDownloadServlet.class);
 
     @Override
@@ -33,12 +32,10 @@ public class SubmissionDownloadServlet extends HttpServlet {
         resp.setContentType("application/json;charset=UTF-8");
         Map<String, Object> result = new HashMap<>();
 
-        // 提前提取参数，方便在 catch 块中打日志
         String examIdStr = req.getParameter("examId");
-        String type = req.getParameter("type");
 
         try {
-            // 统一权限校验
+            // 1. 统一权限校验 (仅教师/管理员)
             if (!AuthUtil.isStaff(req.getSession(false))) {
                 result.put("code", 403);
                 result.put("msg", "无权限访问");
@@ -51,7 +48,7 @@ public class SubmissionDownloadServlet extends HttpServlet {
             }
             Integer examId = Integer.parseInt(examIdStr);
 
-            // 校验考试状态（必须已结束）
+            // 2. 校验考试状态（必须已结束 status=2）
             Exam exam = examDao.getById(examId);
             if (exam == null || exam.getStatus() != 2) {
                 throw new BusinessException("考试未结束，暂不可导出答卷");
@@ -60,72 +57,52 @@ public class SubmissionDownloadServlet extends HttpServlet {
             File tempDir = (File) getServletContext().getAttribute("jakarta.servlet.context.tempdir");
             if (tempDir == null) tempDir = new File(System.getProperty("java.io.tmpdir"));
 
-            // 从 db.properties 读路径
+            // 读路径配置
             Properties prop = new Properties();
             try (InputStream is = this.getClass().getClassLoader().getResourceAsStream("db.properties")) {
                 prop.load(is);
             }
             String baseUploadPath = prop.getProperty("upload.base_path");
             if (baseUploadPath == null || baseUploadPath.trim().isEmpty()) {
-                result.put("code", 400);
-                result.put("msg", "上传目录未配置");
+                throw new BusinessException("上传目录未配置");
+            }
+
+            // 3. 执行打包
+            File zipFile = submissionService.packAllSubmissions(examId, tempDir, baseUploadPath);
+            if (zipFile == null || !zipFile.exists()) {
+                result.put("code", 404);
+                result.put("msg", "本场暂无答卷");
                 resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
                 return;
             }
 
-            if ("zip".equals(type)) {
-                File zipFile = submissionService.packAllSubmissions(examId, tempDir, baseUploadPath);
-                if (zipFile == null || !zipFile.exists()) {
-                    result.put("code", 404);
-                    result.put("msg", "暂无学生提交文件");
-                    resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
-                    return;
-                }
+            // 统计文件数（包含那个 Excel）
+            int fileCount;
+            try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(zipFile)) {
+                fileCount = zf.size();
+            } catch (IOException ignored) {
+                fileCount = -1;
+            }
 
-                // ================= 组长要求的改动 5 开始 =================
-                int fileCount;
-                try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(zipFile)) {
-                    fileCount = zf.size();
-                } catch (IOException ignored) {
-                    fileCount = -1;
-                }
-                // ================= 组长要求的改动 5 结束 =================
+            resp.setContentType("application/zip");
+            resp.setHeader("Content-Disposition", "attachment; filename=\"exam_" + examId + "_all.zip\"");
 
-                resp.setContentType("application/zip");
-                resp.setHeader("Content-Disposition", "attachment; filename=\"exam_" + examId + "_all.zip\"");
-
-                // 成功发给浏览器后，再标记已下载，并清理临时 ZIP
-                try {
-                    sendFileToBrowser(zipFile, resp.getOutputStream());
-                    examDao.updatePaperDownloaded(examId);
-
-                    // 2. 记录下载成功日志 (INFO)，带上文件数 fileCount
-                    log.info("下载答卷 ZIP 成功, examId={}, 文件数={}", examId, fileCount);
-                } finally {
-                    if (zipFile.exists()) zipFile.delete(); // 删掉临时文件
-                }
-
-            } else if ("excel".equals(type)) {
-                resp.setContentType("application/vnd.ms-excel");
-                resp.setHeader("Content-Disposition", "attachment; filename=\"exam_" + examId + "_info.xls\"");
-                submissionService.exportSubmissionInfo(examId, resp.getOutputStream());
-                // 3. 记录导出成功日志 (INFO)
-                log.info("导出提交信息 Excel 成功, examId={}", examId);
-            } else {
-                result.put("code", 400);
-                result.put("msg", "参数错误");
-                resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
+            // 4. 发送并清理
+            try {
+                sendFileToBrowser(zipFile, resp.getOutputStream());
+                examDao.updatePaperDownloaded(examId);
+                log.info("下载答卷 ZIP 成功, examId={}, 文件数={}", examId, fileCount);
+            } finally {
+                if (zipFile.exists()) zipFile.delete();
             }
 
         } catch (BusinessException e) {
-            // 记录业务受限日志 (WARN)
-            log.warn("下载/导出答卷业务受限: {}, examId={}, type={}", e.getMessage(), examIdStr, type);
+            log.warn("下载答卷业务受限: {}, examId={}", e.getMessage(), examIdStr);
             result.put("code", 400);
             result.put("msg", e.getMessage());
             if (!resp.isCommitted()) resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
         } catch (Exception e) {
-            // 4. 替换 printStackTrace，并带参记录错误 (ERROR)
-            log.error("下载/导出答卷发生系统异常, examId={}, type={}", examIdStr, type, e);
+            log.error("下载答卷发生系统异常, examId={}", examIdStr, e);
             result.put("code", 500);
             result.put("msg", "系统繁忙，请稍后重试");
             if (!resp.isCommitted()) resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));

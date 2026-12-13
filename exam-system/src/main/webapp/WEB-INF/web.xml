@@ -151,7 +151,8 @@
     </servlet>
     <servlet-mapping>
         <servlet-name>SubmissionDownloadServlet</servlet-name>
-        <url-pattern>/api/exam/submission/download</url-pattern>
+        <!-- 改这里！ -->
+        <url-pattern>/api/exam/downloadAll</url-pattern>
     </servlet-mapping>
 
     <!-- 教师上传试卷 -->

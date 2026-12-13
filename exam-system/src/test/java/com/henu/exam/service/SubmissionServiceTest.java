@@ -1,5 +1,6 @@
 package com.henu.exam.service;
 
+import com.henu.exam.dao.LoginBindDao;
 import com.henu.exam.dao.StudentDao;
 import com.henu.exam.dao.SubmissionDao;
 import com.henu.exam.entity.Student;
@@ -54,6 +55,7 @@ public class SubmissionServiceTest {
         mockStudent.setId(100);
         mockStudent.setStudentNo("2023001");
         mockStudent.setName("张三");
+        mockStudent.setClassName("计科1班");
 
         Submission mockSub = new Submission();
         mockSub.setExamId(1);
@@ -64,10 +66,17 @@ public class SubmissionServiceTest {
 
         SubmissionDao mockSubmissionDao = EasyMock.createMock(SubmissionDao.class);
         StudentDao mockStudentDao = EasyMock.createMock(StudentDao.class);
+        // 1. 新增 Mock 的 LoginBindDao
+        LoginBindDao mockLoginBindDao = EasyMock.createMock(LoginBindDao.class);
 
-        EasyMock.expect(mockSubmissionDao.listByExamId(1)).andReturn(mockSubmissions);
-        EasyMock.expect(mockStudentDao.findById(100)).andReturn(mockStudent);
-        EasyMock.replay(mockSubmissionDao, mockStudentDao);
+        // 2. 补全所有被调用的剧本
+        EasyMock.expect(mockSubmissionDao.listByExamId(1)).andReturn(mockSubmissions).anyTimes();
+        EasyMock.expect(mockStudentDao.findById(100)).andReturn(mockStudent).anyTimes();
+        // 打包和生成 Excel 都会调用 listByExamId
+        EasyMock.expect(mockStudentDao.listByExamId(1)).andReturn(Collections.singletonList(mockStudent)).anyTimes();
+        EasyMock.expect(mockLoginBindDao.listByExamId(1)).andReturn(new ArrayList<>()).anyTimes();
+
+        EasyMock.replay(mockSubmissionDao, mockStudentDao, mockLoginBindDao);
 
         SubmissionService service = new SubmissionService();
         java.lang.reflect.Field field1 = SubmissionService.class.getDeclaredField("submissionDao");
@@ -78,6 +87,11 @@ public class SubmissionServiceTest {
         field2.setAccessible(true);
         field2.set(service, mockStudentDao);
 
+        // 3. 把 Mock 的 LoginBindDao 注入进去
+        java.lang.reflect.Field field3 = SubmissionService.class.getDeclaredField("loginBindDao");
+        field3.setAccessible(true);
+        field3.set(service, mockLoginBindDao);
+
         Path tempPath = Files.createTempDirectory("exam_test_success");
         File tempDir = tempPath.toFile();
 
@@ -87,12 +101,14 @@ public class SubmissionServiceTest {
         assertTrue(zipFile.exists(), "ZIP 文件应该存在");
 
         try (ZipFile zip = new ZipFile(zipFile)) {
+            // 4. 验证 ZIP 里面不仅有文件，还有 Excel
+            assertNotNull(zip.getEntry("提交记录.xls"), "ZIP 根目录必须包含 提交记录.xls");
             String expectedEntryName = "2023001_张三/answer.txt";
             ZipEntry entry = zip.getEntry(expectedEntryName);
             assertNotNull(entry, "ZIP 根目录下必须直接是 [学号_姓名/文件名]");
         }
 
-        EasyMock.verify(mockSubmissionDao, mockStudentDao);
-        System.out.println("✅ 打包成功场景测试通过：ZIP 内部结构严格符合要求");
+        EasyMock.verify(mockSubmissionDao, mockStudentDao, mockLoginBindDao);
+        System.out.println("✅ 打包成功场景测试通过：ZIP 内部包含 Excel 且结构严格符合要求");
     }
 }
