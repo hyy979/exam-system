@@ -10,6 +10,8 @@ import java.sql.ResultSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.ArrayList;
+import java.util.List;
 
 // 系统配置数据访问层（#48）
 // 读多写少：查询结果放进程内缓存，TTL 60 秒，写操作立即同步缓存
@@ -75,6 +77,32 @@ public class SystemConfigDao {
             DBUtil.close(rs, pstmt, conn);
         }
         return all;
+    }
+
+    // 取全部配置（含说明），供管理员配置页展示
+    public List<Map<String, String>> listAllWithDescription() {
+        List<Map<String, String>> list = new ArrayList<>();
+        String sql = "select config_key, config_value, description from system_config order by config_key";
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        try {
+            conn = DBUtil.getConnection();
+            pstmt = conn.prepareStatement(sql);
+            rs = pstmt.executeQuery();
+            while (rs.next()) {
+                Map<String, String> item = new LinkedHashMap<>();
+                item.put("configKey", rs.getString("config_key"));
+                item.put("configValue", rs.getString("config_value"));
+                item.put("description", rs.getString("description"));
+                list.add(item);
+            }
+        } catch (Exception e) {
+            log.error("查询系统配置（含说明）失败", e);
+        } finally {
+            DBUtil.close(rs, pstmt, conn);
+        }
+        return list;
     }
 
     // 更新配置，返回影响行数
