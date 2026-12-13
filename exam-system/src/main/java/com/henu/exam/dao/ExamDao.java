@@ -7,6 +7,7 @@ import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 // 考试数据访问层
 public class ExamDao {
@@ -28,6 +29,20 @@ public class ExamDao {
             DBUtil.close(rs, pstmt, conn);
         }
         return list;
+    }
+
+    // 按状态统计考试数量；status 为 null 时统计全部考试
+    public int countByStatus(Integer status) throws SQLException {
+        String sql = (status == null)
+                ? "select count(*) as cnt from exam"
+                : "select count(*) as cnt from exam where status = ?";
+        Map<String, Object> row = (status == null)
+                ? DBUtil.queryOne(sql)
+                : DBUtil.queryOne(sql, status);
+        if (row == null || row.get("cnt") == null) {
+            return 0;
+        }
+        return ((Number) row.get("cnt")).intValue();
     }
 
     // 根据状态查询考试列表

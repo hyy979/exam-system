@@ -32,6 +32,10 @@ public class ExamListServlet extends HttpServlet {
             result.put("code", 200);
             result.put("msg", "查询成功");
             result.put("data", list);
+            // 工作台统计卡片：全部 / 进行中(1) / 待发布(0)
+            result.put("total", examDao.countByStatus(null));
+            result.put("running", examDao.countByStatus(1));
+            result.put("waiting", examDao.countByStatus(0));
         } catch (Exception e) {
             // 2. 替换 printStackTrace，记录异常并脱敏返回
             log.error("查询考试列表发生系统异常", e);
