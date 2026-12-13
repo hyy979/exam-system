@@ -138,4 +138,11 @@ public class LoginBindDao {
         }
         return bind;
     }
+
+    // 【#40】按考试删除全部登录绑定记录
+    public int deleteByExamId(Integer examId) throws SQLException {
+        String sql = "delete from login_bind where exam_id = ?";
+        return DBUtil.executeUpdate(sql, examId);
+    }
+
 }

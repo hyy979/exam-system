@@ -125,4 +125,10 @@ public class SubmissionDao {
         return sub;
     }
 
+    // 【#40】按考试删除全部提交记录（清理考试时用）
+    public int deleteByExamId(Integer examId) throws SQLException {
+        String sql = "delete from submission where exam_id = ?";
+        return DBUtil.executeUpdate(sql, examId);
+    }
+
 }
