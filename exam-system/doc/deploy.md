@@ -206,13 +206,12 @@ cat /opt/tomcat/webapps/exam-system/WEB-INF/classes/db.properties
 
 打包后的 war 内会带入开发机的 `db.properties`（指向 localhost 与本地密码），必须覆盖，否则应用连不上服务器数据库。
 
-日志目录同理，需将 `WEB-INF/classes/log4j2.xml` 中的 `LOG_HOME` 改为 `/opt/exam_data/logs`：
+日志目录由环境变量 `EXAM_LOG_DIR` 指定，**不需要修改 war 内的 `log4j2.xml`**：
 
-```bash
-sed -i 's|<Property name="LOG_HOME">logs</Property>|<Property name="LOG_HOME">/opt/exam_data/logs</Property>|' /opt/tomcat/webapps/exam-system/WEB-INF/classes/log4j2.xml
-```
-
-该项为临时处理，后续将改为读取环境变量，避免每次部署重复修改。
+- 已在 4.1 的 `tomcat.service` 中配置 `Environment=EXAM_LOG_DIR=/opt/exam_data/logs`；
+- 应用启动后日志写入 `/opt/exam_data/logs/app.log`；
+- 未设置该变量时，`log4j2.xml` 回落到 Tomcat 基目录下的 `logs` 目录（本地开发默认行为）；
+- 重新部署覆盖 `webapps/exam-system` 时，日志在 `/opt/exam_data/logs`，不会被一起删掉。
 
 ### 6.4 启动与验证
 

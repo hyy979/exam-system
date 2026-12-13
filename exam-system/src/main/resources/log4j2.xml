@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Configuration status="WARN">
     <Properties>
-        <!-- 相对 Tomcat 工作目录的 logs 文件夹 -->
-        <Property name="LOG_HOME">logs</Property>
+        <!-- 优先读环境变量 EXAM_LOG_DIR；未设置时回落到 Tomcat 基目录下的 logs -->
+        <Property name="LOG_HOME">${env:EXAM_LOG_DIR:-${sys:catalina.base:-.}/logs}</Property>
         <Property name="PATTERN">%d{yyyy-MM-dd HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n</Property>
     </Properties>
 
