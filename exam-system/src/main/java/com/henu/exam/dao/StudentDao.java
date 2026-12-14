@@ -97,4 +97,10 @@ public class StudentDao {
         return DBUtil.queryList(sql, studentNo);
     }
 
+    // 【#40】按考试删除全部名单记录
+    public int deleteByExamId(Integer examId) throws SQLException {
+        String sql = "delete from student where exam_id = ?";
+        return DBUtil.executeUpdate(sql, examId);
+    }
+
 }
