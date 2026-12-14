@@ -98,6 +98,7 @@ var CURRENT_FILTER = 'all';
 var EXAMS = [];
 var CURRENT_EXAM = null;
 var LAST_LIST = [];
+var EXAM_STATUS = null;
 var STATUS_TEXT = { 0: '未开始', 1: '进行中', 2: '已结束', 3: '已清理' };
 
 function escText(s) {
@@ -186,6 +187,7 @@ function loadStats() {
         document.getElementById('numUnsubmit').innerText = res.notSubmitCount == null ? '—' : res.notSubmitCount;
         document.getElementById('pageTitle').innerText = (res.examName || '考中管理');
         document.getElementById('pageSub').innerText = '考中监控 · 当前状态：' + (STATUS_TEXT[res.examStatus] || '未知');
+        EXAM_STATUS = res.examStatus;
         var endBtn = document.getElementById('endBtn');
         endBtn.style.display = (res.examStatus === 1) ? 'inline-block' : 'none';
     }).catch(function () { });
@@ -272,15 +274,17 @@ function renderRows(list) {
         tr.appendChild(tdSub);
         appendCell(tr, s.submitted ? fmtTime(s.submitTime) : '—');
         var tdOp = document.createElement('td');
-        if (s.loggedIn) {
+        if (!s.loggedIn) {
+            tdOp.innerHTML = '<span style="color:#c0c4cc; font-size:13px;">未登录</span>';
+        } else if (EXAM_STATUS !== 1) {
+            tdOp.innerHTML = '<span style="color:#c0c4cc; font-size:13px;">考试已结束</span>';
+        } else {
             var a = document.createElement('a');
             a.className = 'btn-mini btn-mini-danger';
             a.href = '#';
             a.textContent = '解除锁定';
             a.onclick = function () { return unbind(s.studentId, s.studentNo, s.studentName); };
             tdOp.appendChild(a);
-        } else {
-            tdOp.innerHTML = '<span style="color:#c0c4cc; font-size:13px;">未登录</span>';
         }
         tr.appendChild(tdOp);
         tbody.appendChild(tr);
@@ -294,6 +298,10 @@ function appendCell(tr, text) {
 }
 
 function unbind(studentId, no, name) {
+    if (EXAM_STATUS !== 1) {
+        alert('考试已结束，不能再解除锁定');
+        return false;
+    }
     if (!confirm('确定解除「' + no + ' ' + name + '」的 IP 锁定吗？解除后该学生可在其他机器重新登录。')) {
         return false;
     }

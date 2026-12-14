@@ -206,6 +206,16 @@ public class ExamMonitorServlet extends HttpServlet {
             return;
         }
 
+        Exam exam = examDao.getById(examId);
+        if (exam == null) {
+            writeJson(resp, 400, "考试不存在");
+            return;
+        }
+        if (exam.getStatus() == null || exam.getStatus() != 1) {
+            writeJson(resp, 400, "考试已结束，不能解除锁定");
+            return;
+        }
+
         int rows = loginBindDao.deleteByExamAndStudent(examId, studentId);
         if (rows == 0) {
             writeJson(resp, 400, "该学生本场没有登录记录");
