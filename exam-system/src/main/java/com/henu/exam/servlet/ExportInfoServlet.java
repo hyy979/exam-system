@@ -37,7 +37,7 @@ public class ExportInfoServlet extends HttpServlet {
         String examIdStr = req.getParameter("examId");
 
         try {
-            // 1. 权限校验（改动1：统一文案为“仅教师或管理员可访问”）
+            // 1. 权限校验（统一文案）
             if (!AuthUtil.isStaff(req.getSession(false))) {
                 result.put("code", 403);
                 result.put("msg", "仅教师或管理员可访问");
@@ -49,7 +49,7 @@ public class ExportInfoServlet extends HttpServlet {
                 throw new BusinessException("缺少考试ID参数");
             }
 
-            // 改动2：捕获非数字格式，转成业务异常 400
+            // 2. 捕获非数字格式，转成业务异常 400
             Integer examId;
             try {
                 examId = Integer.parseInt(examIdStr.trim());
@@ -57,30 +57,31 @@ public class ExportInfoServlet extends HttpServlet {
                 throw new BusinessException("考试ID格式不正确");
             }
 
-            // 2. 获取考试信息
+            // 3. 获取考试信息
             Exam exam = examDao.getById(examId);
             if (exam == null) {
                 throw new BusinessException("考试不存在");
             }
 
-            // 3. 生成 Excel 字节流
+            // 4. 生成 Excel 字节流
             byte[] excelBytes = submissionService.generateSubmissionExcelBytes(examId);
 
-            // 4. 设置响应头
+            // 5. 设置响应头（Content-Disposition 对齐 #76：filename*=UTF-8''）
             String timestamp = new SimpleDateFormat("yyyyMMddHHmmss").format(new Date());
             String rawFileName = exam.getName() + "_提交信息_" + timestamp + ".xls";
             String encodedFileName = URLEncoder.encode(rawFileName, "UTF-8").replaceAll("\\+", "%20");
 
             resp.setContentType("application/vnd.ms-excel");
-            resp.setHeader("Content-Disposition", "attachment; filename=\"" + encodedFileName + "\"");
+            resp.setHeader("Content-Disposition",
+                    "attachment; filename*=UTF-8''" + encodedFileName);
 
-            // 5. 写入输出流
+            // 6. 写入输出流
             try (OutputStream out = resp.getOutputStream()) {
                 out.write(excelBytes);
                 out.flush();
             }
 
-            // 6. 获取操作人与行数并记录 INFO 日志
+            // 7. 记录 INFO 日志
             User loginUser = (User) req.getSession().getAttribute("loginUser");
             String operator = (loginUser != null) ? loginUser.getUsername() : "未知用户";
             int rowCount = studentDao.listByExamId(examId).size();
