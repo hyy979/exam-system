@@ -26,7 +26,7 @@ import java.util.Map;
 public class ExportInfoServlet extends HttpServlet {
     private SubmissionService submissionService = new SubmissionService();
     private ExamDao examDao = new ExamDao();
-    private StudentDao studentDao = new StudentDao(); // 👈 新增
+    private StudentDao studentDao = new StudentDao();
     private static final Logger log = LogUtil.getLogger(ExportInfoServlet.class);
 
     @Override
@@ -37,10 +37,10 @@ public class ExportInfoServlet extends HttpServlet {
         String examIdStr = req.getParameter("examId");
 
         try {
-            // 1. 权限校验
+            // 1. 权限校验（改动1：统一文案为“仅教师或管理员可访问”）
             if (!AuthUtil.isStaff(req.getSession(false))) {
                 result.put("code", 403);
-                result.put("msg", "无权限访问");
+                result.put("msg", "仅教师或管理员可访问");
                 resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
                 return;
             }
@@ -48,7 +48,14 @@ public class ExportInfoServlet extends HttpServlet {
             if (examIdStr == null || examIdStr.trim().isEmpty()) {
                 throw new BusinessException("缺少考试ID参数");
             }
-            Integer examId = Integer.parseInt(examIdStr);
+
+            // 改动2：捕获非数字格式，转成业务异常 400
+            Integer examId;
+            try {
+                examId = Integer.parseInt(examIdStr.trim());
+            } catch (NumberFormatException e) {
+                throw new BusinessException("考试ID格式不正确");
+            }
 
             // 2. 获取考试信息
             Exam exam = examDao.getById(examId);
@@ -76,7 +83,6 @@ public class ExportInfoServlet extends HttpServlet {
             // 6. 获取操作人与行数并记录 INFO 日志
             User loginUser = (User) req.getSession().getAttribute("loginUser");
             String operator = (loginUser != null) ? loginUser.getUsername() : "未知用户";
-            // 获取名单人数作为行数
             int rowCount = studentDao.listByExamId(examId).size();
 
             log.info("导出提交信息 Excel 成功, examId={}, 行数={}, 操作人={}", examId, rowCount, operator);
