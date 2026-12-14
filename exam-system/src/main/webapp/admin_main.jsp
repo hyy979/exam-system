@@ -2,9 +2,10 @@
 <%@ page import="com.henu.exam.entity.User" %>
 <%
     User loginUser = (User) session.getAttribute("loginUser");
-    // 未登录，或角色不是管理员(role≠1)，都跳回管理员登录页
+    Integer role = (loginUser == null) ? null : loginUser.getRole();
     Integer isAdmin = (loginUser == null) ? null : loginUser.getIsAdmin();
-    if (loginUser == null || isAdmin == null || isAdmin != 1) {
+    boolean isAdminUser = (role != null && role == 1) || (isAdmin != null && isAdmin == 1);
+    if (!isAdminUser) {
         response.sendRedirect(request.getContextPath() + "/admin_login.jsp");
         return;
     }
@@ -34,8 +35,12 @@
 
 <div class="mt-5 text-center">
     <h2>欢迎来到管理员主页</h2>
-    <p class="text-muted mt-3">后续将完善系统管理功能</p>
+    <p class="text-muted mt-3">系统配置、教师账号管理</p>
+    <div class="mt-3">
+        <a href="admin_config.jsp" class="btn btn-primary">系统配置</a>
+    </div>
 </div>
+
 
 <%@ include file="footer.jsp" %>
 </body>
