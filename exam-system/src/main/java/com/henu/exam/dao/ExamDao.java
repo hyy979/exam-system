@@ -235,4 +235,10 @@ public class ExamDao {
         return exam;
     }
 
+    // 【#40】考试清理：状态置为 3（已清理）
+    public int markCleaned(Integer id) throws SQLException {
+        String sql = "update exam set status = 3 where id = ?";
+        return DBUtil.executeUpdate(sql, id);
+    }
+
 }

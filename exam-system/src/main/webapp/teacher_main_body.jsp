@@ -95,15 +95,15 @@
     <div class="hero-sub">考前、考中、考后一站式管理，随时掌握考试进度</div>
     <div class="metrics">
         <div>
-            <div class="metric-num">4</div>
+            <div class="metric-num" id="metricTotal">—</div>
             <div class="metric-label">全部考试</div>
         </div>
         <div>
-            <div class="metric-num">1</div>
+            <div class="metric-num" id="metricRunning">—</div>
             <div class="metric-label">进行中</div>
         </div>
         <div>
-            <div class="metric-num">2</div>
+            <div class="metric-num" id="metricWaiting">—</div>
             <div class="metric-label">待发布</div>
         </div>
     </div>
@@ -144,14 +144,13 @@
             </div>
             <div class="action-title">考中管理</div>
             <div class="action-desc">查看进行中的考试，监控考生答题状态与考试异常情况</div>
-            <div class="action-pending">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <line x1="12" y1="8" x2="12" y2="12"></line>
-                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            <a href="teacher_exam_monitor.jsp" class="action-link">
+                进入管理
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
                 </svg>
-                即将开放
-            </div>
+            </a>
         </div>
     </div>
 
@@ -191,3 +190,33 @@
         </div>
     </div>
 </div>
+
+<script>
+(function () {
+    var CTX = '<%= request.getContextPath() %>';
+    fetch(CTX + '/api/exam/list', { credentials: 'same-origin' }).then(function (r) {
+        if (r.status === 401 || r.status === 403) {
+            location.href = CTX + '/teacher_login.jsp';
+            throw new Error('noauth');
+        }
+        return r.json();
+    }).then(function (res) {
+        if (!res || res.code !== 200) {
+            return;
+        }
+        var list = res.data || [];
+        var running = 0;
+        var waiting = 0;
+        list.forEach(function (e) {
+            if (e.status === 1) {
+                running++;
+            } else if (e.status === 0) {
+                waiting++;
+            }
+        });
+        document.getElementById('metricTotal').innerText = list.length;
+        document.getElementById('metricRunning').innerText = running;
+        document.getElementById('metricWaiting').innerText = waiting;
+    }).catch(function () { });
+})();
+</script>

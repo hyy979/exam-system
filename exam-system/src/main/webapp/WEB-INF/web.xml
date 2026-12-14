@@ -155,6 +155,16 @@
         <url-pattern>/api/exam/downloadAll</url-pattern>
     </servlet-mapping>
 
+    <!-- 提交信息导出 Excel -->
+    <servlet>
+        <servlet-name>ExportInfoServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.ExportInfoServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>ExportInfoServlet</servlet-name>
+        <url-pattern>/api/exam/exportInfo</url-pattern>
+    </servlet-mapping>
+
     <!-- 教师上传试卷 -->
     <servlet>
         <servlet-name>UploadPaperServlet</servlet-name>
@@ -305,6 +315,16 @@
     <servlet-mapping>
         <servlet-name>ConfigServlet</servlet-name>
         <url-pattern>/api/config/save</url-pattern>
+    </servlet-mapping>
+
+    <!-- ========== 3.9 考试清理（#40） ========== -->
+    <servlet>
+        <servlet-name>CleanExamServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.CleanExamServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>CleanExamServlet</servlet-name>
+        <url-pattern>/api/exam/clean</url-pattern>
     </servlet-mapping>
 
     <!-- ========== 4. 欢迎页 ========== -->
