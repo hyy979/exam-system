@@ -13,7 +13,9 @@ import java.util.Map;
 public class ExamDao {
     // 查询全部考试列表，按创建时间倒序
     public List<Exam> listAll() throws SQLException {
-        String sql = "select * from exam order by create_time desc";
+        String sql = "select e.*, u.name as creator_name from exam e " +
+                "left join user u on e.creator_id = u.id " +
+                "order by e.create_time desc";
         List<Exam> list = new ArrayList<>();
         Connection conn = null;
         PreparedStatement pstmt = null;
@@ -247,6 +249,11 @@ public class ExamDao {
         exam.setActualStartTime(rs.getObject("actual_start_time", LocalDateTime.class));
         exam.setActualEndTime(rs.getObject("actual_end_time", LocalDateTime.class));
         exam.setPaperDownloaded(rs.getInt("paper_downloaded"));
+        // creator_name 只有 listAll 的联表查询才有，其它查询读不到就跳过
+        try {
+            exam.setCreatorName(rs.getString("creator_name"));
+        } catch (SQLException ignore) {
+        }
         return exam;
     }
 
@@ -254,6 +261,15 @@ public class ExamDao {
     public int markCleaned(Integer id) throws SQLException {
         String sql = "update exam set status = 3 where id = ?";
         return DBUtil.executeUpdate(sql, id);
+    }
+
+    // 按状态统计考试数量（#70 工作台统计卡片）
+    public int countByStatus(Integer status) throws SQLException {
+        String sql = "select count(*) as cnt from exam where status = ?";
+        Map<String, Object> map = DBUtil.queryOne(sql, status);
+        if (map == null) return 0;
+        Object v = map.get("cnt");
+        return v instanceof Number ? ((Number) v).intValue() : 0;
     }
 
 }
