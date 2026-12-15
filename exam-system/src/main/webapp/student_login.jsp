@@ -95,9 +95,6 @@
                         <div id="loginMsg" class="alert alert-danger py-2" style="display:none; font-size:13.5px;"></div>
                         <button type="submit" class="btn btn-primary w-100" id="loginBtn">登录</button>
                     </form>
-                    <div class="mt-3" style="font-size:12.5px; color:#6b7280;">
-                        学生登录不需要密码，系统按学号与姓名核验，并在进入考试时绑定当前计算机 IP。
-                    </div>
                 </div>
             </div>
         </div>

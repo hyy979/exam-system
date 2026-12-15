@@ -28,7 +28,16 @@
         .container-main{
             flex:1;
         }
-    </style>
+    .btn.btn-primary.entry-btn{
+            min-width:160px;
+            padding:10px 22px;
+            font-size:14.5px;
+            border-radius:8px;
+            letter-spacing:0;
+            margin-top:0;
+            box-shadow:none;
+        }
+        </style>
 </head>
 <body>
 <%@ include file="header.jsp" %>
@@ -36,8 +45,9 @@
 <div class="mt-5 text-center">
     <h2>欢迎来到管理员主页</h2>
     <p class="text-muted mt-3">系统配置、教师账号管理</p>
-    <div class="mt-3">
-        <a href="admin_config.jsp" class="btn btn-primary">系统配置</a>
+    <div class="mt-3 d-flex flex-wrap justify-content-center gap-2">
+        <a href="admin_config.jsp" class="btn btn-primary entry-btn">系统配置</a>
+        <a href="admin_teacher.jsp" class="btn btn-primary entry-btn">教师账号管理</a>
     </div>
 </div>
 

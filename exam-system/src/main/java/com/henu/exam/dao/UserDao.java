@@ -73,6 +73,12 @@ public class UserDao {
         return DBUtil.executeUpdate(sql, isAdmin, id);
     }
 
+    // 取消管理员：role=1 的账号降级为教师账号
+    public int demoteAdmin(Integer id) throws SQLException {
+        String sql = "update user set role = 2, is_admin = 0 where id = ? and role = 1";
+        return DBUtil.executeUpdate(sql, id);
+    }
+
     // 分页查询教师列表（role=2），支持工号/姓名模糊搜索
     public List<User> listTeachers(String keyword, int offset, int limit) throws SQLException {
         StringBuilder sql = new StringBuilder(
@@ -86,7 +92,7 @@ public class UserDao {
             params.add(k);
         }
 
-        sql.append(" order by id asc limit ?, ?");
+        sql.append(" order by id desc limit ?, ?");
         params.add(offset);
         params.add(limit);
 
@@ -126,7 +132,7 @@ public class UserDao {
             params.add(k);
         }
 
-        sql.append(" order by id asc limit ?, ?");
+        sql.append(" order by id desc limit ?, ?");
         params.add(offset);
         params.add(limit);
 

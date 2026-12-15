@@ -35,6 +35,12 @@ public class UpdatePasswordServlet extends HttpServlet {
         User loginUser = (User) session.getAttribute("loginUser");
         String username = loginUser.getUsername(); // 提取用户名方便后面记日志
 
+        // 学生账号没有密码字段，仅教师与管理员支持修改密码
+        if (loginUser.getId() == null || loginUser.getRole() == null || loginUser.getRole() == 3) {
+            out.write("{\"code\":400,\"msg\":\"当前账号不支持修改密码\"}");
+            return;
+        }
+
         String oldPassword = request.getParameter("oldPassword");
         String newPassword = request.getParameter("newPassword");
 

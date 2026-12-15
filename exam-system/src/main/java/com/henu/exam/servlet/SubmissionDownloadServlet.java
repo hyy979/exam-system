@@ -51,27 +51,33 @@ public class SubmissionDownloadServlet extends HttpServlet {
             // 2. 校验考试状态（必须已结束 status=2）
             Exam exam = examDao.getById(examId);
             if (exam == null || exam.getStatus() != 2) {
-                throw new BusinessException("考试未结束，暂不可导出答卷");
+                throw new BusinessException("考试未结束，暂不可下载答卷");
             }
 
             File tempDir = (File) getServletContext().getAttribute("jakarta.servlet.context.tempdir");
             if (tempDir == null) tempDir = new File(System.getProperty("java.io.tmpdir"));
 
-            // 读路径配置
+            // 读路径配置：与上传端保持一致，缺省 ./upload
             Properties prop = new Properties();
             try (InputStream is = this.getClass().getClassLoader().getResourceAsStream("db.properties")) {
-                prop.load(is);
+                if (is != null) prop.load(is);
             }
-            String baseUploadPath = prop.getProperty("upload.base_path");
+            String baseUploadPath = prop.getProperty("upload.base_path", "./upload");
             if (baseUploadPath == null || baseUploadPath.trim().isEmpty()) {
-                throw new BusinessException("上传目录未配置");
+                baseUploadPath = "./upload";
             }
+            File baseDir = new File(baseUploadPath.trim());
+            if (!baseDir.isAbsolute()) {
+                baseDir = new File(System.getProperty("user.dir"), baseUploadPath.trim());
+            }
+            baseUploadPath = baseDir.getCanonicalPath();
+            log.info("下载答卷使用上传根目录: {}", baseUploadPath);
 
             // 3. 执行打包
             File zipFile = submissionService.packAllSubmissions(examId, tempDir, baseUploadPath);
             if (zipFile == null || !zipFile.exists()) {
                 result.put("code", 404);
-                result.put("msg", "本场暂无答卷");
+                result.put("msg", "本场暂无答卷文件（无提交记录或服务器端答卷文件缺失）");
                 resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
                 return;
             }
@@ -90,7 +96,11 @@ public class SubmissionDownloadServlet extends HttpServlet {
             // 4. 发送并清理
             try {
                 sendFileToBrowser(zipFile, resp.getOutputStream());
-                examDao.updatePaperDownloaded(examId);
+                try {
+                    examDao.updatePaperDownloaded(examId);
+                } catch (Exception e) {
+                    log.error("答卷已下发但下载标记写入失败, examId={}", examId, e);
+                }
                 log.info("下载答卷 ZIP 成功, examId={}, 文件数={}", examId, fileCount);
             } finally {
                 if (zipFile.exists()) zipFile.delete();

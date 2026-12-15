@@ -33,9 +33,6 @@ public class SubmissionService {
      */
     public File packAllSubmissions(Integer examId, File tempDir, String baseUploadPath) throws Exception {
         List<Submission> submissions = submissionDao.listByExamId(examId);
-        if (submissions.isEmpty()) {
-            return null; // 无任何提交
-        }
 
         if (!tempDir.exists()) {
             tempDir.mkdirs();
@@ -43,15 +40,16 @@ public class SubmissionService {
 
         File zipFile = new File(tempDir, "exam_" + examId + "_all.zip");
         int fileCount = 0;
+        int entryCount = 0;
 
         try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(zipFile), java.nio.charset.StandardCharsets.UTF_8)) {
 
-            // 👇 核心新增：1. 先生成 Excel 并塞入 ZIP 根目录
             byte[] excelBytes = generateSubmissionExcelBytes(examId);
             if (excelBytes != null && excelBytes.length > 0) {
                 zos.putNextEntry(new ZipEntry("提交记录.xls"));
                 zos.write(excelBytes);
                 zos.closeEntry();
+                entryCount++;
             }
 
             // 2. 遍历打包学生文件
@@ -74,6 +72,7 @@ public class SubmissionService {
                     }
                     zos.closeEntry();
                     fileCount++;
+                    entryCount++;
                 } else {
                     // 组长要求：文件缺失跳过并记 WARN
                     log.warn("打包时找不到学生原始提交文件, 已跳过 -> examId={}, studentNo={}, file={}", examId, student.getStudentNo(), sub.getFileName());
@@ -81,10 +80,11 @@ public class SubmissionService {
             }
         }
 
-        if (fileCount == 0) {
+        if (entryCount == 0) {
             if (zipFile.exists()) zipFile.delete();
             return null;
         }
+        log.info("答卷打包完成, examId={}, 文件数={}", examId, fileCount);
         return zipFile;
     }
 

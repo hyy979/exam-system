@@ -45,14 +45,14 @@
         letter-spacing: 0.8px;
     }
 
-    .nav-link{
+    .navbar .nav-link{
         color: rgba(255, 255, 255, 0.85) !important;
         font-size: 15px;
         margin: 0 10px;
         transition: all 0.3s ease;
     }
 
-    .nav-link:hover{
+    .navbar .nav-link:hover{
         color: #ffffff !important;
         transform: translateY(-1px);
     }
@@ -133,23 +133,123 @@
         background: var(--primary-gradient);
         border: none;
         border-radius: 10px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+
+    .btn-primary:not(.btn-sm){
         padding: 12px;
         font-size: 15px;
-        font-weight: 500;
         letter-spacing: 1px;
-        transition: all 0.3s ease;
         box-shadow: 0 4px 14px rgba(99, 102, 241, 0.3);
         margin-top: 8px;
     }
 
     .btn-primary:hover{
+        color: #ffffff;
+        background: var(--primary-gradient);
         transform: translateY(-1px);
         box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
         filter: brightness(1.05);
     }
 
+    .btn-primary.btn-sm:hover{
+        box-shadow: 0 3px 10px rgba(99, 102, 241, 0.28);
+    }
+
     .btn-primary:active{
         transform: translateY(0);
+    }
+
+    .btn-outline-primary{
+        color: var(--primary-color);
+        border: 1px solid var(--primary-color);
+        background: #ffffff;
+        border-radius: 10px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+
+    .btn-outline-primary:hover{
+        color: #ffffff;
+        background: var(--primary-color);
+        border-color: var(--primary-color);
+    }
+
+    .btn-sm{
+        padding: 6px 14px;
+        font-size: 13.5px;
+        line-height: 1.5;
+        border-radius: 8px;
+        letter-spacing: 0;
+        margin-top: 0;
+    }
+
+    .modal-content{
+        border: none;
+        border-radius: 14px;
+        box-shadow: 0 16px 48px rgba(31, 41, 55, 0.18);
+    }
+
+    .modal-header{
+        border-bottom: 1px solid #f1f2f7;
+        padding: 16px 20px;
+    }
+
+    .modal-body{
+        padding: 18px 20px 6px;
+    }
+
+    .modal-body .mb-3{
+        margin-bottom: 14px !important;
+    }
+
+    .modal-footer{
+        border-top: 1px solid #f1f2f7;
+        padding: 14px 20px;
+        gap: 10px;
+    }
+
+    .modal-footer .btn{
+        min-width: 96px;
+        padding: 8px 18px;
+        font-size: 14px;
+        line-height: 1.5;
+        letter-spacing: 0;
+        margin-top: 0;
+        border-radius: 8px;
+        box-shadow: none;
+    }
+
+    .modal-footer .btn-primary:hover{
+        box-shadow: none;
+    }
+
+    .nav-tabs{
+        border-bottom: 1px solid #e6e8f0;
+    }
+
+    .nav-tabs .nav-link{
+        color: #55607a;
+        font-size: 14.5px;
+        margin: 0;
+        padding: 10px 20px;
+        border: none;
+        border-bottom: 2px solid transparent;
+        background: transparent;
+        transform: none !important;
+    }
+
+    .nav-tabs .nav-link:hover{
+        color: var(--primary-color);
+        background: transparent;
+    }
+
+    .nav-tabs .nav-link.active{
+        color: var(--primary-color) !important;
+        font-weight: 600;
+        background: transparent;
+        border-bottom: 2px solid var(--primary-color);
     }
 
     .alert{
@@ -234,8 +334,16 @@
                 <li class="nav-item">
                     <a class="nav-link" href="<%= hCtx %>/teacher_after_exam.jsp">考后管理</a>
                 </li>
+                <% if (hIsPlainAdmin) { %>
+                <li class="nav-item">
+                    <a class="nav-link" href="<%= hCtx %>/admin_main.jsp">管理后台</a>
+                </li>
+                <% } %>
                 <li class="nav-item">
                     <span class="nav-link nav-user"><%= hUserName.isEmpty() ? "教师" : hUserName %></span>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#" onclick="return showChangePwd()">修改密码</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" href="#" onclick="return hdrLogout('<%= hCtx %><%= hIsPlainAdmin ? "/admin_login.jsp" : "/teacher_login.jsp" %>')">退出</a>
@@ -278,12 +386,102 @@
     </div>
 </nav>
 
+<% if (hUser != null && !hIsLoginPage) { %>
+<div class="modal fade" id="pwdModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title">修改密码</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">原密码</label>
+                    <input type="password" class="form-control form-control-sm" id="oldPwd" autocomplete="current-password">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">新密码</label>
+                    <input type="password" class="form-control form-control-sm" id="newPwd" placeholder="至少 6 位" autocomplete="new-password">
+                </div>
+                <div class="mb-1">
+                    <label class="form-label">确认新密码</label>
+                    <input type="password" class="form-control form-control-sm" id="newPwd2" autocomplete="new-password">
+                </div>
+                <div class="text-danger" id="pwdErr" style="font-size:13px; min-height:18px;"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="pwdSaveBtn" onclick="submitChangePwd()">确认修改</button>
+            </div>
+        </div>
+    </div>
+</div>
+<% } %>
+
 <script>
     function hdrLogout(target) {
         fetch('<%= hCtx %>/api/logout', { method: 'POST' })
             .then(function () { location.href = target; })
             .catch(function () { location.href = target; });
         return false;
+    }
+
+    var pwdModalObj = null;
+    var PWD_LOGIN_URL = '<%= hIsStudent ? hCtx + "/student_login.jsp" : (hIsPlainAdmin ? hCtx + "/admin_login.jsp" : hCtx + "/teacher_login.jsp") %>';
+
+    function showChangePwd() {
+        var box = document.getElementById('pwdModal');
+        if (!box) return false;
+        document.getElementById('oldPwd').value = '';
+        document.getElementById('newPwd').value = '';
+        document.getElementById('newPwd2').value = '';
+        document.getElementById('pwdErr').innerText = '';
+        if (!pwdModalObj) pwdModalObj = new bootstrap.Modal(box);
+        pwdModalObj.show();
+        return false;
+    }
+
+    function submitChangePwd() {
+        var oldPwd = document.getElementById('oldPwd').value.trim();
+        var newPwd = document.getElementById('newPwd').value.trim();
+        var newPwd2 = document.getElementById('newPwd2').value.trim();
+        var errBox = document.getElementById('pwdErr');
+        var btn = document.getElementById('pwdSaveBtn');
+
+        if (!oldPwd) { errBox.innerText = '请填写原密码'; return; }
+        if (newPwd.length < 6) { errBox.innerText = '新密码至少 6 位'; return; }
+        if (newPwd !== newPwd2) { errBox.innerText = '两次输入的新密码不一致'; return; }
+        if (newPwd === oldPwd) { errBox.innerText = '新密码不能与原密码相同'; return; }
+        errBox.innerText = '';
+
+        var body = new URLSearchParams();
+        body.append('oldPassword', oldPwd);
+        body.append('newPassword', newPwd);
+
+        btn.disabled = true;
+        fetch('<%= hCtx %>/api/updatePassword', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+            body: body.toString()
+        }).then(function (r) {
+            return r.json();
+        }).then(function (res) {
+            btn.disabled = false;
+            if (res && res.code === 200) {
+                alert(res.msg || '密码修改成功，请重新登录');
+                location.href = PWD_LOGIN_URL;
+                return;
+            }
+            if (res && res.code === 401) {
+                location.href = PWD_LOGIN_URL;
+                return;
+            }
+            errBox.innerText = res && res.msg ? res.msg : '修改失败';
+        }).catch(function () {
+            btn.disabled = false;
+            errBox.innerText = '网络异常，请重试';
+        });
     }
 </script>
 
