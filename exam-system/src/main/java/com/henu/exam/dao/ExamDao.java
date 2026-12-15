@@ -263,4 +263,13 @@ public class ExamDao {
         return DBUtil.executeUpdate(sql, id);
     }
 
+    // 统计某教师创建的考试数量（用于删除教师二次确认）
+    public int countByCreatorId(Integer creatorId) throws SQLException {
+        String sql = "select count(*) as cnt from exam where creator_id = ?";
+        Map<String, Object> map = DBUtil.queryOne(sql, creatorId);
+        if (map == null) return 0;
+        Object v = map.get("cnt");
+        return v instanceof Number ? ((Number) v).intValue() : 0;
+    }
+
 }

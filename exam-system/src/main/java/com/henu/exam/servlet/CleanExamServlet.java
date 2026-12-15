@@ -122,6 +122,7 @@ public class CleanExamServlet extends HttpServlet {
             log.info("考试清理成功, examId={}, operator={}", examId, operator);
             result.put("code", 200);
             result.put("msg", "清理成功");
+            resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
 
         } catch (BusinessException e) {
             log.warn("考试清理业务受限: {}, examId={}", e.getMessage(), examIdStr);
