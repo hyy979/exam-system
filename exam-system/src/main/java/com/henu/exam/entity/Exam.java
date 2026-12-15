@@ -11,13 +11,13 @@ public class Exam {
     private Integer duration; // 考试时长，单位分钟
     private Integer status; // 0-未开始 1-进行中 2-已结束 3-已清理
     private Integer creatorId;
+    private String creatorName; // 创建者姓名（联表带出，非表字段，#84）
     private String paperFile; // 试卷文件名
     private String description;
     private LocalDateTime createTime;
     private LocalDateTime actualStartTime;
     private LocalDateTime actualEndTime;
     private Integer paperDownloaded; // 0-未下载 1-已下载
-    private String creatorName; // 创建者姓名（联表查询，非数据库字段）
 
     // 无参构造
     public Exam() {}
@@ -44,6 +44,9 @@ public class Exam {
     public Integer getCreatorId() { return creatorId; }
     public void setCreatorId(Integer creatorId) { this.creatorId = creatorId; }
 
+    public String getCreatorName() { return creatorName; }
+    public void setCreatorName(String creatorName) { this.creatorName = creatorName; }
+
     public String getPaperFile() { return paperFile; }
     public void setPaperFile(String paperFile) { this.paperFile = paperFile; }
 
@@ -61,7 +64,4 @@ public class Exam {
 
     public Integer getPaperDownloaded() { return paperDownloaded; }
     public void setPaperDownloaded(Integer paperDownloaded) { this.paperDownloaded = paperDownloaded; }
-
-    public String getCreatorName() { return creatorName; }
-    public void setCreatorName(String creatorName) { this.creatorName = creatorName; }
 }

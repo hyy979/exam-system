@@ -13,7 +13,9 @@ import java.util.Map;
 public class ExamDao {
     // 查询全部考试列表，按创建时间倒序
     public List<Exam> listAll() throws SQLException {
-        String sql = "select e.*, u.name as creator_name from exam e left join user u on e.creator_id = u.id order by e.create_time desc";
+String sql = "select e.*, u.name as creator_name from exam e " +
+                "left join user u on e.creator_id = u.id " +
+                "order by e.create_time desc";
         List<Exam> list = new ArrayList<>();
         Connection conn = null;
         PreparedStatement pstmt = null;
@@ -29,6 +31,20 @@ public class ExamDao {
             DBUtil.close(rs, pstmt, conn);
         }
         return list;
+    }
+
+    // 按状态统计考试数量；status 为 null 时统计全部考试
+    public int countByStatus(Integer status) throws SQLException {
+        String sql = (status == null)
+                ? "select count(*) as cnt from exam"
+                : "select count(*) as cnt from exam where status = ?";
+        Map<String, Object> row = (status == null)
+                ? DBUtil.queryOne(sql)
+                : DBUtil.queryOne(sql, status);
+        if (row == null || row.get("cnt") == null) {
+            return 0;
+        }
+        return ((Number) row.get("cnt")).intValue();
     }
 
     // 根据状态查询考试列表
@@ -233,10 +249,10 @@ public class ExamDao {
         exam.setActualStartTime(rs.getObject("actual_start_time", LocalDateTime.class));
         exam.setActualEndTime(rs.getObject("actual_end_time", LocalDateTime.class));
         exam.setPaperDownloaded(rs.getInt("paper_downloaded"));
+// creator_name 只有 listAll 的联表查询才有，其它查询读不到就跳过
         try {
             exam.setCreatorName(rs.getString("creator_name"));
-        } catch (SQLException ignored) {
-            exam.setCreatorName(null);
+        } catch (SQLException ignore) {
         }
         return exam;
     }
