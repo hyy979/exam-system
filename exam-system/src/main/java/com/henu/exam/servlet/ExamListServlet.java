@@ -29,9 +29,23 @@ public class ExamListServlet extends HttpServlet {
         try {
             ExamDao examDao = new ExamDao();
             List<Exam> list = examDao.listAll();
+
+            // 工作台统计卡片：#70 要求统计走 Servlet + DAO，不在 JSP 里算
+            Map<String, Object> summary = new HashMap<>();
+            summary.put("total", list.size());
+            summary.put("running", examDao.countByStatus(1));   // 进行中
+            summary.put("waiting", examDao.countByStatus(0));   // 待发布
+            summary.put("ended", examDao.countByStatus(2));     // 已结束，备用
+
             result.put("code", 200);
             result.put("msg", "查询成功");
             result.put("data", list);
+            result.put("summary", summary);
+
+            // 工作台统计卡片：全部 / 进行中(1) / 待发布(0)
+            result.put("total", examDao.countByStatus(null));
+            result.put("running", examDao.countByStatus(1));
+            result.put("waiting", examDao.countByStatus(0));
         } catch (Exception e) {
             // 2. 替换 printStackTrace，记录异常并脱敏返回
             log.error("查询考试列表发生系统异常", e);
