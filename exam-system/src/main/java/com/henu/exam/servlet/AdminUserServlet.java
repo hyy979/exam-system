@@ -269,6 +269,15 @@ public class AdminUserServlet extends HttpServlet {
         }
 
         if (set) {
+            // 已经是管理员（role=1 或 is_admin=1），幂等处理
+            boolean alreadyAdmin = (user.getRole() != null && user.getRole() == 1)
+                    || (user.getIsAdmin() != null && user.getIsAdmin() == 1);
+            if (alreadyAdmin) {
+                userDao.updateIsAdmin(id, 1);
+                result.put("code", 200);
+                result.put("msg", "指定管理员成功");
+                return;
+            }
             // 仅允许从现有教师中指定管理员
             if (user.getRole() == null || user.getRole() != 2) {
                 throw new BusinessException("仅可从现有教师中指定管理员");
@@ -279,6 +288,10 @@ public class AdminUserServlet extends HttpServlet {
             result.put("code", 200);
             result.put("msg", "指定管理员成功");
         } else {
+            // 系统管理员（role=1）不能取消管理员身份
+            if (user.getRole() != null && user.getRole() == 1) {
+                throw new BusinessException("系统管理员账号不能取消管理员身份");
+            }
             if (user.getIsAdmin() == null || user.getIsAdmin() != 1) {
                 throw new BusinessException("该账号不是管理员");
             }
@@ -301,6 +314,14 @@ public class AdminUserServlet extends HttpServlet {
             User user = userDao.getById(id);
             if (user == null) {
                 throw new BusinessException("账号不存在");
+            }
+            boolean alreadyAdmin = (user.getRole() != null && user.getRole() == 1)
+                    || (user.getIsAdmin() != null && user.getIsAdmin() == 1);
+            if (alreadyAdmin) {
+                userDao.updateIsAdmin(id, 1);
+                result.put("code", 200);
+                result.put("msg", "指定管理员成功");
+                return;
             }
             if (user.getRole() == null || user.getRole() != 2) {
                 throw new BusinessException("仅可从现有教师中指定管理员");
@@ -345,6 +366,11 @@ public class AdminUserServlet extends HttpServlet {
         User user = userDao.getById(id);
         if (user == null) {
             throw new BusinessException("账号不存在");
+        }
+
+        // 系统管理员（role=1）不能取消管理员身份
+        if (user.getRole() != null && user.getRole() == 1) {
+            throw new BusinessException("系统管理员账号不能取消管理员身份");
         }
 
         if (user.getIsAdmin() == null || user.getIsAdmin() != 1) {

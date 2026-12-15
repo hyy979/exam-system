@@ -113,10 +113,10 @@ public class UserDao {
         return getCount(DBUtil.queryOne(sql.toString(), params.toArray()));
     }
 
-    // 分页查询管理员列表（is_admin=1），支持工号/姓名模糊搜索
+    // 分页查询管理员列表（role=1 或 is_admin=1），支持工号/姓名模糊搜索
     public List<User> listAdmins(String keyword, int offset, int limit) throws SQLException {
         StringBuilder sql = new StringBuilder(
-                "select id, username, name, role, is_admin as isAdmin from user where is_admin = 1");
+                "select id, username, name, role, is_admin as isAdmin from user where (role = 1 or is_admin = 1)");
         List<Object> params = new ArrayList<>();
 
         if (keyword != null && !keyword.trim().isEmpty()) {
@@ -138,9 +138,9 @@ public class UserDao {
         return list;
     }
 
-    // 统计管理员总数（is_admin=1）
+    // 统计管理员总数（role=1 或 is_admin=1）
     public int countAdmins(String keyword) throws SQLException {
-        StringBuilder sql = new StringBuilder("select count(*) as cnt from user where is_admin = 1");
+        StringBuilder sql = new StringBuilder("select count(*) as cnt from user where (role = 1 or is_admin = 1)");
         List<Object> params = new ArrayList<>();
 
         if (keyword != null && !keyword.trim().isEmpty()) {
