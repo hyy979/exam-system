@@ -20,6 +20,21 @@
     </div>
 </div>
 
+<style>
+    .home-action{
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+    .home-action .panel-note{
+        margin-bottom: 14px;
+    }
+    .home-action .btn-blue{
+        margin-top: auto;
+        align-self: flex-start;
+    }
+</style>
+
 <div class="panel">
     <div class="panel-title">操作流程</div>
     <div class="panel-note" style="line-height:2;">
@@ -31,28 +46,28 @@
 
 <div class="row g-3">
     <div class="col-md-6 col-lg-3">
-        <div class="panel" style="margin-bottom:0; height:100%;">
+        <div class="panel home-action" style="margin-bottom:0;">
             <div class="panel-title">我的考试</div>
             <div class="panel-note" style="margin-bottom:14px;">查看可参加的考试并进入考场</div>
             <a class="btn-blue" href="<%= ctx %>/student_list_exam.jsp">查看考试列表</a>
         </div>
     </div>
     <div class="col-md-6 col-lg-3">
-        <div class="panel" style="margin-bottom:0; height:100%;">
+        <div class="panel home-action" style="margin-bottom:0;">
             <div class="panel-title">提交记录</div>
             <div class="panel-note" style="margin-bottom:14px;">查看本人在各场考试提交的文件</div>
             <a class="btn-blue" href="<%= ctx %>/student_submit_record.jsp">查看提交记录</a>
         </div>
     </div>
     <div class="col-md-6 col-lg-3">
-        <div class="panel" style="margin-bottom:0; height:100%;">
+        <div class="panel home-action" style="margin-bottom:0;">
             <div class="panel-title">我的成绩</div>
             <div class="panel-note" style="margin-bottom:14px;">查看已结束考试的成绩公布情况</div>
             <a class="btn-blue" href="<%= ctx %>/student_score.jsp">查看成绩</a>
         </div>
     </div>
     <div class="col-md-6 col-lg-3">
-        <div class="panel" style="margin-bottom:0; height:100%;">
+        <div class="panel home-action" style="margin-bottom:0;">
             <div class="panel-title">考试通知</div>
             <div class="panel-note" style="margin-bottom:14px;">进入考试后在此显示监考教师发布的考场通知</div>
             <a class="btn-blue" href="<%= ctx %>/student_notice.jsp<%= homeExamId.isEmpty() ? "" : "?examId=" + homeExamId %>">查看考场通知</a>
