@@ -7,6 +7,9 @@
     User homeUser = (User) session.getAttribute("loginUser");
     String homeName = (homeUser == null || homeUser.getName() == null) ? "同学" : homeUser.getName();
     String homeNo = session.getAttribute("stuNo") == null ? "" : String.valueOf(session.getAttribute("stuNo"));
+    Object homeExamIdObj = session.getAttribute("examId");
+    String homeExamId = (homeExamIdObj == null) ? "" : String.valueOf(homeExamIdObj);
+
 %>
 
 <div class="page-title-bar">
@@ -51,10 +54,18 @@
     <div class="col-md-6 col-lg-3">
         <div class="panel" style="margin-bottom:0; height:100%;">
             <div class="panel-title">考试通知</div>
-            <div class="panel-note" style="margin-bottom:14px;">查看监考教师发布的考试通知</div>
-            <a class="btn-blue" href="<%= ctx %>/student_list_exam.jsp">选择考试查看</a>
+            <div class="panel-note" style="margin-bottom:14px;">进入考试后在此显示监考教师发布的考场通知</div>
+            <a class="btn-blue" href="<%= ctx %>/student_notice.jsp<%= homeExamId.isEmpty() ? "" : "?examId=" + homeExamId %>">查看考场通知</a>
         </div>
     </div>
+</div>
+
+<div class="panel" style="margin-top:24px;">
+    <div class="panel-title">
+        考场通知
+        <span class="panel-note" id="homeNoticeCount"></span>
+    </div>
+    <div id="homeNoticeBox"><div class="panel-note">正在加载…</div></div>
 </div>
 
 <div class="panel" style="margin-top:24px;">
@@ -65,3 +76,81 @@
         如遇计算机故障需要换机，请联系监考教师解除锁定后再进入。
     </div>
 </div>
+<script>
+var CTX = '<%= ctx %>';
+var HOME_EXAM_ID = '<%= homeExamId %>';
+var homeNoticeTimer = null;
+
+function escNotice(s) {
+    var d = document.createElement('div');
+    d.textContent = s == null ? '' : String(s);
+    return d.innerHTML;
+}
+
+function fmtNoticeTime(v) {
+    if (!v) return '—';
+    return String(v).replace('T', ' ').substring(0, 16);
+}
+
+function emptyHomeNotice(text) {
+    document.getElementById('homeNoticeBox').innerHTML =
+        '<div class="panel-note">' + escNotice(text) + '</div>';
+    document.getElementById('homeNoticeCount').innerText = '';
+}
+
+function loadHomeNotices() {
+    if (!HOME_EXAM_ID) {
+        emptyHomeNotice('进入考试后，这里会实时显示监考教师发布的考场通知');
+        return;
+    }
+    fetch(CTX + '/api/notice/list?examId=' + encodeURIComponent(HOME_EXAM_ID), { credentials: 'same-origin' })
+        .then(function (r) {
+            if (r.status === 404) {
+                if (homeNoticeTimer) { clearInterval(homeNoticeTimer); homeNoticeTimer = null; }
+                emptyHomeNotice('通知接口尚未上线，上线后本区域自动生效');
+                return null;
+            }
+            return r.json();
+        })
+        .then(function (res) {
+            if (!res) return;
+            if (res.code === 401 || res.code === 403) {
+                location.href = CTX + '/student_login.jsp';
+                return;
+            }
+            if (res.code !== 200) {
+                emptyHomeNotice(res.msg || '通知加载失败');
+                return;
+            }
+            var list = res.data || [];
+            document.getElementById('homeNoticeCount').innerText = '共 ' + list.length + ' 条 · 每 10 秒刷新';
+            if (!list.length) {
+                emptyHomeNotice('本场考试暂无通知');
+                return;
+            }
+            var box = document.getElementById('homeNoticeBox');
+            box.innerHTML = '';
+            list.forEach(function (n) {
+                var item = document.createElement('div');
+                item.style.cssText = 'padding:8px 0; border-bottom:1px solid #f0f2f7;';
+                var text = document.createElement('div');
+                text.style.cssText = 'font-size:14px; color:#1f2937;';
+                text.textContent = n.content == null ? '' : String(n.content);
+                item.appendChild(text);
+                var meta = document.createElement('div');
+                meta.style.cssText = 'font-size:12.5px; color:#98a0b8; margin-top:4px;';
+                var who = n.teacherName || n.teacher_name || '监考教师';
+                var when = n.createTime || n.create_time;
+                meta.textContent = who + ' · ' + fmtNoticeTime(when);
+                item.appendChild(meta);
+                box.appendChild(item);
+            });
+        })
+        .catch(function () { emptyHomeNotice('通知加载失败，请稍后重试'); });
+}
+
+loadHomeNotices();
+if (HOME_EXAM_ID) {
+    homeNoticeTimer = setInterval(loadHomeNotices, 10000);
+}
+</script>
