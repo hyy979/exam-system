@@ -183,8 +183,8 @@ public class NoticeServlet extends HttpServlet {
         if (loginUser.getRole() != null && loginUser.getRole() == 3) {
             Object sessionExamId = session.getAttribute("examId");
             if (!(sessionExamId instanceof Integer) || !sessionExamId.equals(examId)) {
-                result.put("code", 403);
-                result.put("msg", "学生只能查看自己所在考试的通知");
+                result.put("code", 400);
+                result.put("msg", "请先进入该场考试后再查看通知");
                 return;
             }
         }
