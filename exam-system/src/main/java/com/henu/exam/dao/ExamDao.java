@@ -13,7 +13,7 @@ import java.util.Map;
 public class ExamDao {
     // 查询全部考试列表，按创建时间倒序
     public List<Exam> listAll() throws SQLException {
-        String sql = "select * from exam order by create_time desc";
+        String sql = "select e.*, u.name as creator_name from exam e left join user u on e.creator_id = u.id order by e.create_time desc";
         List<Exam> list = new ArrayList<>();
         Connection conn = null;
         PreparedStatement pstmt = null;
@@ -33,7 +33,7 @@ public class ExamDao {
 
     // 根据状态查询考试列表
     public List<Exam> listByStatus(Integer status) throws SQLException {
-        String sql = "select * from exam where status = ? order by create_time desc";
+        String sql = "select e.*, u.name as creator_name from exam e left join user u on e.creator_id = u.id where e.status = ? order by e.create_time desc";
         List<Exam> list = new ArrayList<>();
         Connection conn = null;
         PreparedStatement pstmt = null;
@@ -54,7 +54,7 @@ public class ExamDao {
 
     // 根据ID查询单条考试
     public Exam getById(Integer id) throws SQLException {
-        String sql = "select * from exam where id = ?";
+        String sql = "select e.*, u.name as creator_name from exam e left join user u on e.creator_id = u.id where e.id = ?";
         Connection conn = null;
         PreparedStatement pstmt = null;
         ResultSet rs = null;
@@ -204,7 +204,7 @@ public class ExamDao {
 
     // 删除考试（仅未开始状态可删除）
     public int deleteById(Integer id) throws SQLException {
-        String sql = "delete from exam where id = ? and status = 0";
+        String sql = "delete from exam where id = ? and status in (0, 3)";
         Connection conn = null;
         PreparedStatement pstmt = null;
         try {
@@ -233,6 +233,11 @@ public class ExamDao {
         exam.setActualStartTime(rs.getObject("actual_start_time", LocalDateTime.class));
         exam.setActualEndTime(rs.getObject("actual_end_time", LocalDateTime.class));
         exam.setPaperDownloaded(rs.getInt("paper_downloaded"));
+        try {
+            exam.setCreatorName(rs.getString("creator_name"));
+        } catch (SQLException ignored) {
+            exam.setCreatorName(null);
+        }
         return exam;
     }
 

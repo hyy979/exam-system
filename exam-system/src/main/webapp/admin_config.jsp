@@ -37,7 +37,7 @@
             <h4 class="mb-1">系统配置</h4>
             <div class="text-muted" style="font-size:13.5px;">仅管理员可修改，保存后立即生效</div>
         </div>
-        <a href="<%= ctx %>/admin_main.jsp" class="btn btn-outline-secondary btn-sm">返回管理员主页</a>
+        <a href="<%= ctx %>/admin_main.jsp" class="btn btn-outline-primary btn-sm">返回管理员主页</a>
     </div>
 
     <div class="card mb-4">

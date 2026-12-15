@@ -13,6 +13,25 @@
     .score-stat{ display:flex; gap:28px; margin-top:6px; }
     .score-stat div{ font-size:13.5px; color:#7b83a3; }
     .score-stat b{ color:#1f2937; font-size:17px; margin-right:4px; }
+    .op-btns .btn-clean{
+        border:1px solid #ef4444;
+        color:#ef4444;
+        background:#fff;
+    }
+    .op-btns .btn-clean:hover{
+        background:#fef2f2;
+    }
+    .op-btns .btn-blue:disabled,
+    .op-btns .btn-plain:disabled,
+    .op-btns .btn-clean:disabled{
+        opacity:1;
+        cursor:not-allowed;
+        filter:none;
+        box-shadow:none;
+        background:#f5f6fa;
+        color:#a8abb2;
+        border:1px solid #e9ebf2;
+    }
 </style>
 
 <div class="page-title-bar">
@@ -65,8 +84,14 @@
 
 <div class="panel">
     <div class="panel-title">其它考后操作</div>
-    <div class="panel-note">下载答卷、导出提交信息、清理考试随 Issue #42 的后端接口就绪后接入，本页暂不提供入口。</div>
+    <div class="field-row op-btns" style="gap:12px; flex-wrap:wrap;">
+        <button type="button" class="btn-blue" id="btnDownload" onclick="downloadAllPapers()">下载答卷打包</button>
+        <button type="button" class="btn-plain" id="btnExport" onclick="exportExamInfo()">导出提交信息</button>
+        <button type="button" class="btn-plain btn-clean" id="btnClean" onclick="cleanExam()">清理考试</button>
+    </div>
+    <div class="panel-note" id="opStatusTip" style="margin-top:10px;">加载中…</div>
 </div>
+
 
 <div style="margin:24px 0 30px;">
     <a class="btn-plain" href="<%= ctx %>/teacher_main.jsp">返回教师工作台</a>
@@ -78,6 +103,9 @@ var EXAM_ID = '';
 var EXAMS = [];
 var ROWS = [];
 var STATUS_TEXT = { 0: '未开始', 1: '进行中', 2: '已结束', 3: '已清理' };
+var CURRENT_EXAM_STATUS = null;
+var PAPER_DOWNLOADED = 0;
+
 
 function escText(s) {
     var d = document.createElement('div');
@@ -122,6 +150,7 @@ function apiPost(url, body) {
 }
 
 function fetchExams() {
+    var keep = EXAM_ID || document.getElementById('examSelect').value || '';
     return apiGet('/api/exam/list').then(function (res) {
         var all = (res && res.data) || [];
         EXAMS = all.filter(function (e) { return e.status === 2 || e.status === 3; });
@@ -129,10 +158,14 @@ function fetchExams() {
         sel.innerHTML = '';
         if (!EXAMS.length) {
             sel.innerHTML = '<option value="">暂无已结束的考试</option>';
+            EXAM_ID = '';
+            CURRENT_EXAM_STATUS = null;
+            PAPER_DOWNLOADED = 0;
             document.getElementById('scoreBody').innerHTML =
                 '<tr><td colspan="6"><div class="empty-tip">只有已结束（或已清理）的考试才能录入成绩</div></td></tr>';
             document.getElementById('scoreStat').style.display = 'none';
             document.getElementById('saveBtn').disabled = true;
+            refreshOpButtons();
             return;
         }
         EXAMS.forEach(function (e) {
@@ -141,7 +174,11 @@ function fetchExams() {
             op.textContent = e.name + '（#' + e.id + ' · ' + (STATUS_TEXT[e.status] || '未知') + '）';
             sel.appendChild(op);
         });
-        sel.value = String(EXAMS[0].id);
+        var stillThere = false;
+        for (var i = 0; i < EXAMS.length; i++) {
+            if (String(EXAMS[i].id) === String(keep)) { stillThere = true; break; }
+        }
+        sel.value = stillThere ? String(keep) : String(EXAMS[0].id);
         EXAM_ID = sel.value;
     }).catch(function () { });
 }
@@ -163,10 +200,22 @@ function renderMeta() {
         if (String(EXAMS[i].id) === String(EXAM_ID)) { e = EXAMS[i]; break; }
     }
     var meta = document.getElementById('examMeta');
-    if (!e) { meta.innerText = ''; return; }
+    if (!e) {
+        meta.innerText = '';
+        CURRENT_EXAM_STATUS = null;
+        PAPER_DOWNLOADED = 0;
+        refreshOpButtons();
+        return;
+    }
     var end = e.actualEndTime || e.startTime;
-    meta.innerText = '状态：' + (STATUS_TEXT[e.status] || '未知') + (end ? (' · 时间：' + fmtTime(end)) : '');
+    meta.innerText = '状态：' + (STATUS_TEXT[e.status] || '未知')
+        + ' · 创建者：' + (e.creatorName ? e.creatorName : '—')
+        + (end ? (' · 时间：' + fmtTime(end)) : '');
+    CURRENT_EXAM_STATUS = e.status;
+    PAPER_DOWNLOADED = e.paperDownloaded || 0;
+    refreshOpButtons();
 }
+
 
 function fmtTime(v) {
     if (!v) return '—';
@@ -192,6 +241,7 @@ function loadScores() {
         document.getElementById('saveBtn').disabled = false;
         document.getElementById('pageTitle').innerText = res.examName || '考后管理';
         renderRows();
+        refreshOpButtons();
     }).catch(function () { });
 }
 
@@ -321,6 +371,211 @@ function saveScores() {
         state.style.color = (d.failed && d.failed.length) ? '#f59e0b' : '#16a34a';
         loadScores();
     }).catch(function () { btn.disabled = false; });
+}
+
+function setOpTip(text, color) {
+    var tip = document.getElementById('opStatusTip');
+    if (!tip) return;
+    tip.innerText = text;
+    tip.style.color = color;
+}
+
+function refreshOpButtons() {
+    var btnDownload = document.getElementById('btnDownload');
+    var btnExport = document.getElementById('btnExport');
+    var btnClean = document.getElementById('btnClean');
+    if (!btnDownload) return;
+
+    btnDownload.disabled = false;
+    btnExport.disabled = false;
+    btnClean.disabled = false;
+
+    if (!EXAM_ID || CURRENT_EXAM_STATUS === null) {
+        btnDownload.disabled = true;
+        btnExport.disabled = true;
+        btnClean.disabled = true;
+        setOpTip('暂无可操作的考试', '#6b7280');
+        return;
+    }
+
+    if (CURRENT_EXAM_STATUS === 3) {
+        btnDownload.disabled = true;
+        btnExport.disabled = true;
+        btnClean.disabled = true;
+        setOpTip('本场考试已完成清理，所有操作已禁用', '#6b7280');
+        return;
+    }
+
+    if (CURRENT_EXAM_STATUS !== 2) {
+        btnDownload.disabled = true;
+        btnExport.disabled = true;
+        btnClean.disabled = true;
+        setOpTip('考试未结束，无法执行考后操作', '#f59e0b');
+        return;
+    }
+
+    if (PAPER_DOWNLOADED !== 1) {
+        btnClean.disabled = true;
+        setOpTip('请先完成答卷打包下载后再执行清理操作', '#f59e0b');
+    } else {
+        btnClean.disabled = false;
+        setOpTip('答卷已下载，可执行清理操作', '#16a34a');
+    }
+}
+
+function readErrorMsg(res) {
+    return res.text().then(function (t) {
+        var msg = '';
+        try {
+            var json = JSON.parse(t);
+            msg = json.msg || json.message || '';
+        } catch (e) { }
+        return msg;
+    });
+}
+
+function triggerDownload(blob, res, fallbackName) {
+    var a = document.createElement('a');
+    var urlObj = URL.createObjectURL(blob);
+    a.href = urlObj;
+    var disp = res.headers.get('content-disposition') || '';
+    var fileName = fallbackName;
+    var star = disp.match(/filename\*=UTF-8''([^;\n]+)/i);
+    if (star) {
+        fileName = decodeURIComponent(star[1].trim());
+    } else {
+        var plain = disp.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+        if (plain) fileName = decodeURIComponent(plain[1].replace(/['"]/g, '').trim());
+    }
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(urlObj); }, 3000);
+}
+
+function downloadAllPapers() {
+    if (!EXAM_ID) {
+        setOpTip('请先选择一场已结束的考试', '#f59e0b');
+        return;
+    }
+    var btn = document.getElementById('btnDownload');
+    btn.disabled = true;
+    setOpTip('正在打包答卷，请稍候…', '#7b83a3');
+    fetch(CTX + '/api/exam/downloadAll?examId=' + encodeURIComponent(EXAM_ID), { credentials: 'same-origin' })
+        .then(function (res) {
+            if (res.status === 401) {
+                location.href = CTX + '/teacher_login.jsp';
+                throw new Error('noauth');
+            }
+            var ct = res.headers.get('content-type') || '';
+            if (!res.ok || ct.indexOf('application/json') >= 0) {
+                return readErrorMsg(res).then(function (msg) {
+                    alert(msg || ('下载失败（HTTP ' + res.status + '）'));
+                    throw new Error('fail');
+                });
+            }
+            return res.blob().then(function (blob) {
+                if (!blob || blob.size === 0) {
+                    alert('下载失败：服务端返回了空文件');
+                    return;
+                }
+                triggerDownload(blob, res, 'exam_' + EXAM_ID + '_all.zip');
+                setOpTip('答卷已下载，正在刷新状态…', '#16a34a');
+                return fetchExams().then(function () { refreshAll(); });
+            });
+        })
+        .catch(function () {
+            btn.disabled = false;
+            refreshOpButtons();
+        });
+}
+
+function exportExamInfo() {
+    if (!EXAM_ID) {
+        setOpTip('请先选择一场已结束的考试', '#f59e0b');
+        return;
+    }
+    var btn = document.getElementById('btnExport');
+    btn.disabled = true;
+    setOpTip('正在生成提交信息表格…', '#7b83a3');
+    fetch(CTX + '/api/exam/exportInfo?examId=' + encodeURIComponent(EXAM_ID), { credentials: 'same-origin' })
+        .then(function (res) {
+            if (res.status === 401) {
+                location.href = CTX + '/teacher_login.jsp';
+                throw new Error('noauth');
+            }
+            var ct = res.headers.get('content-type') || '';
+            if (!res.ok || ct.indexOf('application/json') >= 0) {
+                return readErrorMsg(res).then(function (msg) {
+                    alert(msg || ('导出失败（HTTP ' + res.status + '）'));
+                    throw new Error('fail');
+                });
+            }
+            return res.blob().then(function (blob) {
+                if (!blob || blob.size === 0) {
+                    alert('导出失败：服务端返回了空文件');
+                    return;
+                }
+                triggerDownload(blob, res, 'exam_' + EXAM_ID + '_submit_info.xls');
+                setOpTip('提交信息已导出', '#16a34a');
+                btn.disabled = false;
+            });
+        })
+        .catch(function () {
+            refreshOpButtons();
+            btn.disabled = false;
+        });
+}
+
+function cleanExam() {
+    if (!EXAM_ID) {
+        setOpTip('请先选择一场已结束的考试', '#f59e0b');
+        return;
+    }
+    if (!confirm('清理将删除本场考试的学生名单、IP绑定记录、提交记录及服务器提交文件，操作不可撤销，确认继续？')) {
+        return;
+    }
+    var btn = document.getElementById('btnClean');
+    btn.disabled = true;
+    setOpTip('正在清理考试，请稍候…', '#7b83a3');
+    var body = new URLSearchParams();
+    body.append('examId', EXAM_ID);
+    fetch(CTX + '/api/exam/clean', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: body.toString()
+    }).then(function (res) {
+        if (res.status === 401) {
+            location.href = CTX + '/teacher_login.jsp';
+            throw new Error('noauth');
+        }
+        var ct = res.headers.get('content-type') || '';
+        if (ct.indexOf('application/json') >= 0) {
+            return res.json().then(function (json) {
+                if (json && json.code === 200) {
+                    alert('考试清理成功');
+                    return fetchExams().then(function () { refreshAll(); });
+                }
+                var msg = (json && json.msg) ? json.msg : '清理失败';
+                if (msg.indexOf('不允许教师清理') >= 0) {
+                    msg = msg + '，请联系管理员在系统配置中开启教师清理权限';
+                }
+                alert(msg);
+                btn.disabled = false;
+                refreshOpButtons();
+            });
+        }
+        return res.text().then(function (t) {
+            alert('清理失败：' + (t || ('HTTP ' + res.status)));
+            btn.disabled = false;
+            refreshOpButtons();
+        });
+    }).catch(function () {
+        btn.disabled = false;
+        refreshOpButtons();
+    });
 }
 
 fetchExams().then(function () { refreshAll(); });

@@ -21,16 +21,17 @@
     <table class="flat-table">
         <thead>
             <tr>
-                <th style="width:240px;">考试名称</th>
-                <th style="width:110px;">状态</th>
+                <th style="width:220px;">考试名称</th>
+                <th style="width:120px;">创建者</th>
+                <th style="width:100px;">状态</th>
                 <th style="width:190px;">考试时间</th>
                 <th style="width:170px;">创建时间</th>
                 <th class="center" style="width:90px;">自动开启</th>
-                <th style="width:320px;">操作</th>
+                <th style="width:300px;">操作</th>
             </tr>
         </thead>
         <tbody id="examBody">
-            <tr><td colspan="6"><div class="empty-tip">正在加载考试列表…</div></td></tr>
+            <tr><td colspan="7"><div class="empty-tip">正在加载考试列表…</div></td></tr>
         </tbody>
     </table>
     <div class="panel-note" style="margin-top:12px;">数据来自考试列表接口；开启、结束、删除均调用后端接口，操作前有二次确认。</div>
@@ -78,7 +79,7 @@
         document.getElementById('examCount').innerText = list.length;
         examNames = {};
         if (list.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6"><div class="empty-tip">暂无考试，点击右上角「新建考试」创建</div></td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7"><div class="empty-tip">暂无考试，点击右上角「新建考试」创建</div></td></tr>';
             return;
         }
         tbody.innerHTML = '';
@@ -91,6 +92,10 @@
             var tdName = document.createElement('td');
             tdName.textContent = e.name;
             tr.appendChild(tdName);
+
+            var tdCreator = document.createElement('td');
+            tdCreator.textContent = e.creatorName ? e.creatorName : '—';
+            tr.appendChild(tdCreator);
 
             var tdStatus = document.createElement('td');
             tdStatus.innerHTML = '<span class="status-text ' + st.cls + '">' + st.text + '</span>';
@@ -110,13 +115,20 @@
             tr.appendChild(tdAuto);
 
             var tdOps = document.createElement('td');
-            var ops = '<a class="btn-mini" href="' + CTX + '/teacher_student_list.jsp?examId=' + e.id + '">学生名单</a>';
+            var ops = '';
+            if (e.status === 3) {
+                ops = '<span style="font-size:13px; color:#a8abb2;">名单已清空</span>';
+            } else {
+                ops = '<a class="btn-mini" href="' + CTX + '/teacher_student_list.jsp?examId=' + e.id + '">学生名单</a>';
+            }
             if (e.status === 0) {
                 ops += ' <a class="btn-mini" href="' + CTX + '/teacher_exam_edit.jsp?id=' + e.id + '">编辑</a>';
                 ops += ' <a class="btn-mini" href="#" onclick="return startExam(' + e.id + ')">开启</a>';
                 ops += ' <a class="btn-mini btn-mini-danger" href="#" onclick="return delExam(' + e.id + ')">删除</a>';
             } else if (e.status === 1) {
                 ops += ' <a class="btn-mini" href="#" onclick="return endExam(' + e.id + ')">结束</a>';
+            } else if (e.status === 3) {
+                ops += ' <a class="btn-mini btn-mini-danger" href="#" onclick="return delExam(' + e.id + ')">删除</a>';
             }
             tdOps.innerHTML = ops;
             tr.appendChild(tdOps);

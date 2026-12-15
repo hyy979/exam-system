@@ -288,9 +288,8 @@ public class AdminUserServlet extends HttpServlet {
             result.put("code", 200);
             result.put("msg", "指定管理员成功");
         } else {
-            // 系统管理员（role=1）不能取消管理员身份
-            if (user.getRole() != null && user.getRole() == 1) {
-                throw new BusinessException("系统管理员账号不能取消管理员身份");
+            if (isBuiltinAdmin(user)) {
+                throw new BusinessException("系统内置管理员账号不可取消，请先将某位教师设为管理员");
             }
             if (user.getIsAdmin() == null || user.getIsAdmin() != 1) {
                 throw new BusinessException("该账号不是管理员");
@@ -298,7 +297,11 @@ public class AdminUserServlet extends HttpServlet {
             if (userDao.countAdmins() <= 1) {
                 throw new BusinessException("系统至少需保留一个管理员账号");
             }
-            userDao.updateIsAdmin(id, 0);
+            if (user.getRole() != null && user.getRole() == 1) {
+                userDao.demoteAdmin(id);
+            } else {
+                userDao.updateIsAdmin(id, 0);
+            }
             log.info("取消管理员成功, id={}, username={}", id, user.getUsername());
             result.put("code", 200);
             result.put("msg", "取消管理员成功");
@@ -368,9 +371,8 @@ public class AdminUserServlet extends HttpServlet {
             throw new BusinessException("账号不存在");
         }
 
-        // 系统管理员（role=1）不能取消管理员身份
-        if (user.getRole() != null && user.getRole() == 1) {
-            throw new BusinessException("系统管理员账号不能取消管理员身份");
+        if (isBuiltinAdmin(user)) {
+            throw new BusinessException("系统内置管理员账号不可取消，请先将某位教师设为管理员");
         }
 
         if (user.getIsAdmin() == null || user.getIsAdmin() != 1) {
@@ -381,10 +383,20 @@ public class AdminUserServlet extends HttpServlet {
             throw new BusinessException("系统至少需保留一个管理员账号");
         }
 
-        userDao.updateIsAdmin(id, 0);
+        if (user.getRole() != null && user.getRole() == 1) {
+            userDao.demoteAdmin(id);
+        } else {
+            userDao.updateIsAdmin(id, 0);
+        }
         log.info("取消管理员成功, id={}, username={}", id, user.getUsername());
         result.put("code", 200);
         result.put("msg", "取消管理员成功");
+    }
+
+    private boolean isBuiltinAdmin(User user) {
+        return user != null
+                && user.getRole() != null && user.getRole() == 1
+                && "admin".equalsIgnoreCase(user.getUsername());
     }
 
     private List<Map<String, Object>> toUserMapList(List<User> users) {

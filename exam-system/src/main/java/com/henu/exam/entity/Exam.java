@@ -17,6 +17,7 @@ public class Exam {
     private LocalDateTime actualStartTime;
     private LocalDateTime actualEndTime;
     private Integer paperDownloaded; // 0-未下载 1-已下载
+    private String creatorName; // 创建者姓名（联表查询，非数据库字段）
 
     // 无参构造
     public Exam() {}
@@ -60,4 +61,7 @@ public class Exam {
 
     public Integer getPaperDownloaded() { return paperDownloaded; }
     public void setPaperDownloaded(Integer paperDownloaded) { this.paperDownloaded = paperDownloaded; }
+
+    public String getCreatorName() { return creatorName; }
+    public void setCreatorName(String creatorName) { this.creatorName = creatorName; }
 }
