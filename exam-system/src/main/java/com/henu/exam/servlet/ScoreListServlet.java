@@ -34,7 +34,7 @@ public class ScoreListServlet extends HttpServlet {
         HttpSession session = req.getSession(false);
         User loginUser = session == null ? null : (User) session.getAttribute("loginUser");
         if (!isTeacherOrAdmin(loginUser)) {
-            writeJson(resp, 403, "无权限操作");
+            writeJson(resp, 403, "仅教师或管理员可访问");
             return;
         }
 

@@ -168,7 +168,6 @@ function loadExam() {
             document.getElementById('statusNote').innerText = ' · 考试已开始，名单只读';
         }
         applyEditState();
-        renderStudents();
     }).catch(function () { });
 }
 
@@ -318,6 +317,7 @@ function parseBatch(text) {
 }
 
 function batchAdd() {
+    if (!guardEdit()) return;
     var text = document.getElementById('batchText').value.trim();
     var state = document.getElementById('batchState');
     if (!text) {
@@ -333,7 +333,6 @@ function batchAdd() {
         state.style.color = '#ef4444';
         return;
     }
-    if (!guardEdit()) return;
 
     var existMap = {};
     STUDENTS.forEach(function (s) { existMap[String(s.studentNo)] = true; });
@@ -354,6 +353,7 @@ function batchAdd() {
         if (errors.length) skipped += '，格式错误 ' + errors.length + ' 行';
         state.innerText = skipped + (existList.length ? '：' + existList.join('、') : '');
         state.style.color = '#f59e0b';
+        document.getElementById('batchText').value = '';
         return;
     }
 
