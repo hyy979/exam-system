@@ -280,14 +280,18 @@
     boolean hIsPlainAdmin = hIsAdmin != null && hIsAdmin == 1;
 
     String hUserName = (hUser == null || hUser.getName() == null) ? "" : hUser.getName();
-    String hStuId = (String) session.getAttribute("stuId");
+
+    // session 里的 stuNo / stuName 用 String.valueOf 兜底，避免类型强转异常
+    Object hStuNoObj = session.getAttribute("stuNo");
+    String hStuNo = hStuNoObj == null ? "" : String.valueOf(hStuNoObj);
+
     String hStudentWho = hUserName;
     if (hStudentWho.isEmpty()) {
-        hStudentWho = (String) session.getAttribute("stuName");
+        Object hStuNameObj = session.getAttribute("stuName");
+        hStudentWho = hStuNameObj == null ? "" : String.valueOf(hStuNameObj);
     }
-    if (hStudentWho == null) hStudentWho = "";
-    if (hStuId != null && !hStuId.trim().isEmpty()) {
-        hStudentWho = hStudentWho.isEmpty() ? hStuId : hStudentWho + "（" + hStuId + "）";
+    if (hStuNo != null && !hStuNo.trim().isEmpty()) {
+        hStudentWho = hStudentWho.isEmpty() ? hStuNo : hStudentWho + "（" + hStuNo + "）";
     }
 
     String hHomeUrl = hCtx + "/student_login.jsp";
@@ -486,8 +490,10 @@
 
 <div class="container mt-4">
     <%
-        String msg = (String) session.getAttribute("msg");
-        String msgType = (String) session.getAttribute("msgType");
+        Object msgObj = session.getAttribute("msg");
+        Object msgTypeObj = session.getAttribute("msgType");
+        String msg = msgObj == null ? null : String.valueOf(msgObj);
+        String msgType = msgTypeObj == null ? "info" : String.valueOf(msgTypeObj);
         if (msg != null) {
     %>
     <div class="alert alert-<%=msgType%> alert-dismissible fade show">

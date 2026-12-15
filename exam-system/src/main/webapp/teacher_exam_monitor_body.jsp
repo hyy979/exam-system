@@ -36,6 +36,29 @@
     </div>
 </div>
 
+<div class="panel">
+    <div class="panel-title">考场通知</div>
+    <div class="field-row" id="noticeForm" style="display:none;">
+        <input id="noticeInput" type="text" maxlength="500" placeholder="输入考场通知，500 字以内"
+               style="flex:1;border:1px solid #dcdfe6;border-radius:4px;padding:7px 10px;font-size:13.5px;">
+        <button type="button" class="btn-blue" onclick="publishNotice()">发布通知</button>
+        <span class="panel-note">仅进行中的考试可发布，学生端 10 秒内可见</span>
+    </div>
+    <table class="flat-table" style="margin-top:12px;">
+        <thead>
+        <tr>
+            <th>通知内容</th>
+            <th style="width:180px;">发布时间</th>
+            <th style="width:120px;">发布人</th>
+            <th style="width:90px;">操作</th>
+        </tr>
+        </thead>
+        <tbody id="noticeBody">
+        <tr><td colspan="4"><div class="empty-tip">加载中…</div></td></tr>
+        </tbody>
+    </table>
+</div>
+
 <div class="stat-grid" id="statGrid">
     <div class="stat-card" data-filter="all">
         <div class="stat-num" id="numShould">—</div>
@@ -190,6 +213,7 @@ function loadStats() {
         EXAM_STATUS = res.examStatus;
         var endBtn = document.getElementById('endBtn');
         endBtn.style.display = (res.examStatus === 1) ? 'inline-block' : 'none';
+        loadNotices();
     }).catch(function () { });
 }
 
@@ -374,6 +398,81 @@ function exportAbsent() {
     a.click();
     document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+}
+
+function loadNotices() {
+    if (!EXAM_ID) return;
+    apiGet('/api/notice/list?examId=' + encodeURIComponent(EXAM_ID)).then(function (res) {
+        var tbody = document.getElementById('noticeBody');
+        if (!res || res.code !== 200) {
+            tbody.innerHTML = '<tr><td colspan="4"><div class="empty-tip">'
+                + escText(res && res.msg ? res.msg : '通知加载失败') + '</div></td></tr>';
+            return;
+        }
+        renderNotices(res.data || []);
+    }).catch(function () { });
+}
+
+function renderNotices(list) {
+    var tbody = document.getElementById('noticeBody');
+    document.getElementById('noticeForm').style.display = (EXAM_STATUS === 1) ? 'flex' : 'none';
+    if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="4"><div class="empty-tip">本场考试暂无通知</div></td></tr>';
+        return;
+    }
+    tbody.innerHTML = '';
+    list.forEach(function (n) {
+        var tr = document.createElement('tr');
+        var tdContent = document.createElement('td');
+        tdContent.textContent = n.content || '';
+        tr.appendChild(tdContent);
+        var tdTime = document.createElement('td');
+        tdTime.textContent = fmtTime(n.createTime);
+        tr.appendChild(tdTime);
+        var tdName = document.createElement('td');
+        tdName.textContent = n.teacherName || '—';
+        tr.appendChild(tdName);
+        var tdOp = document.createElement('td');
+        var a = document.createElement('a');
+        a.className = 'btn-mini btn-mini-danger';
+        a.href = '#';
+        a.textContent = '删除';
+        a.onclick = function () { return deleteNotice(n.id); };
+        tdOp.appendChild(a);
+        tr.appendChild(tdOp);
+        tbody.appendChild(tr);
+    });
+}
+
+function publishNotice() {
+    var input = document.getElementById('noticeInput');
+    var content = (input.value || '').trim();
+    if (!content) { alert('通知内容不能为空'); return false; }
+    if (content.length > 500) { alert('通知内容不能超过500字'); return false; }
+    var body = new URLSearchParams();
+    body.append('examId', EXAM_ID);
+    body.append('content', content);
+    fetch(CTX + '/api/notice/add', { method: 'POST', body: body, credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+            if (!res || res.code !== 200) { alert((res && res.msg) || '发布失败'); return; }
+            input.value = '';
+            loadNotices();
+        }).catch(function () { alert('发布失败，请稍后重试'); });
+    return false;
+}
+
+function deleteNotice(id) {
+    if (!confirm('确定删除这条通知吗？')) return false;
+    var body = new URLSearchParams();
+    body.append('id', id);
+    fetch(CTX + '/api/notice/delete', { method: 'POST', body: body, credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+            if (!res || res.code !== 200) { alert((res && res.msg) || '删除失败'); return; }
+            loadNotices();
+        }).catch(function () { alert('删除失败，请稍后重试'); });
+    return false;
 }
 
 Array.prototype.forEach.call(document.querySelectorAll('.stat-card'), function (c) {
