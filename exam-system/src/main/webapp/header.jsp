@@ -334,7 +334,7 @@
                 <li class="nav-item">
                     <a class="nav-link" href="<%= hCtx %>/teacher_after_exam.jsp">考后管理</a>
                 </li>
-                <% if (hIsPlainAdmin && hRole != null && hRole == 2) { %>
+                <% if (hIsPlainAdmin) { %>
                 <li class="nav-item">
                     <a class="nav-link" href="<%= hCtx %>/admin_main.jsp">管理后台</a>
                 </li>
@@ -367,9 +367,6 @@
                 </li>
                 <li class="nav-item">
                     <span class="nav-link nav-user"><%= hStudentWho.isEmpty() ? "学生" : hStudentWho %></span>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="#" onclick="return showChangePwd()">修改密码</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" href="#" onclick="return hdrLogout('<%= hCtx %>/student_login.jsp')">退出</a>
