@@ -263,13 +263,4 @@ public class ExamDao {
         return DBUtil.executeUpdate(sql, id);
     }
 
-    // 按状态统计考试数量（#70 工作台统计卡片）
-    public int countByStatus(Integer status) throws SQLException {
-        String sql = "select count(*) as cnt from exam where status = ?";
-        Map<String, Object> map = DBUtil.queryOne(sql, status);
-        if (map == null) return 0;
-        Object v = map.get("cnt");
-        return v instanceof Number ? ((Number) v).intValue() : 0;
-    }
-
 }
