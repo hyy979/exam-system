@@ -365,6 +365,24 @@
         <url-pattern>/api/admin/removeAdmin</url-pattern>
     </servlet-mapping>
 
+    <!-- ========== 3.10 考试通知（#49） ========== -->
+    <servlet>
+        <servlet-name>NoticeServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.NoticeServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>NoticeServlet</servlet-name>
+        <url-pattern>/api/notice/add</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>NoticeServlet</servlet-name>
+        <url-pattern>/api/notice/delete</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>NoticeServlet</servlet-name>
+        <url-pattern>/api/notice/list</url-pattern>
+    </servlet-mapping>
+
     <!-- ========== 4. 欢迎页 ========== -->
     <welcome-file-list>
         <welcome-file>student_login.jsp</welcome-file>
