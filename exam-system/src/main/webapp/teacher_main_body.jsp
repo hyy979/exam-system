@@ -204,19 +204,21 @@
         if (!res || res.code !== 200) {
             return;
         }
-        var list = res.data || [];
-        var running = 0;
-        var waiting = 0;
-        list.forEach(function (e) {
-            if (e.status === 1) {
-                running++;
-            } else if (e.status === 0) {
-                waiting++;
-            }
-        });
-        document.getElementById('metricTotal').innerText = list.length;
-        document.getElementById('metricRunning').innerText = running;
-        document.getElementById('metricWaiting').innerText = waiting;
+        // 统计已下沉到 ExamListServlet + ExamDao.countByStatus（#70）
+        var s = res.summary;
+        if (!s) {
+            // 兜底：后端未返回 summary 时按 data 现算，避免页面空着
+            var list = res.data || [];
+            var running = 0, waiting = 0;
+            list.forEach(function (e) {
+                if (e.status === 1) running++;
+                else if (e.status === 0) waiting++;
+            });
+            s = { total: list.length, running: running, waiting: waiting };
+        }
+        document.getElementById('metricTotal').innerText = s.total;
+        document.getElementById('metricRunning').innerText = s.running;
+        document.getElementById('metricWaiting').innerText = s.waiting;
     }).catch(function () { });
 })();
 </script>
