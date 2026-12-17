@@ -39,8 +39,8 @@ import java.util.Properties;
  */
 public class StudentQueryServlet extends HttpServlet {
 
-    private final StudentDao studentDao = new StudentDao();
-    private final SubmissionDao submissionDao = new SubmissionDao();
+    private StudentDao studentDao = new StudentDao();
+    private SubmissionDao submissionDao = new SubmissionDao();
     private static final Logger log = LogUtil.getLogger(StudentQueryServlet.class);
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 

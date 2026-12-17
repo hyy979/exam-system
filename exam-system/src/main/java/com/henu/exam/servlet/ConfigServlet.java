@@ -20,7 +20,7 @@ import java.util.Set;
 public class ConfigServlet extends HttpServlet {
 
     private static final Logger log = LogUtil.getLogger(ConfigServlet.class);
-    private final SystemConfigDao configDao = new SystemConfigDao();
+    private SystemConfigDao configDao = new SystemConfigDao();
 
     // 只能填 0/1 的开关项
     private static final Set<String> BOOLEAN_KEYS = Set.of("allow_teacher_clean");

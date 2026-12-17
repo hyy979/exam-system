@@ -36,6 +36,7 @@ public class SubmitAnswerServlet extends HttpServlet {
     private ExamDao examDao = new ExamDao();
     private StudentDao studentDao = new StudentDao();
     private SubmissionDao submissionDao = new SubmissionDao();
+    private SystemConfigDao systemConfigDao = new SystemConfigDao();
     private static final Logger log = LogUtil.getLogger(SubmitAnswerServlet.class);
 
     @Override
@@ -47,7 +48,7 @@ public class SubmitAnswerServlet extends HttpServlet {
         User loginUser = (session != null) ? (User) session.getAttribute("loginUser") : null;
 
         // 上传大小阈值读配置 upload_max_size（字节，默认 50MB）
-        int maxSizeBytes = new SystemConfigDao().getInt("upload_max_size", 52428800);
+        int maxSizeBytes = systemConfigDao.getInt("upload_max_size", 52428800);
         long maxMb = maxSizeBytes / 1024 / 1024;
 
         try {
@@ -60,7 +61,7 @@ public class SubmitAnswerServlet extends HttpServlet {
                 throw new BusinessException("缺少考试ID参数");
             }
 
-            // 组长建议 4：兜底考试ID格式错误
+            // 兜底考试ID格式错误
             Integer examId;
             try {
                 examId = Integer.parseInt(examIdStr);
@@ -114,7 +115,7 @@ public class SubmitAnswerServlet extends HttpServlet {
                 studentDir.mkdirs();
             }
 
-            // 6. 组长建议 3：先写临时文件，成功后再替换
+            // 6. 先写临时文件，成功后再替换
             File tempFile = new File(studentDir, fileName + ".tmp");
             try (InputStream in = filePart.getInputStream()) {
                 Files.copy(in, tempFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
@@ -136,7 +137,7 @@ public class SubmitAnswerServlet extends HttpServlet {
             tempFile.renameTo(destFile);
 
             // 7. 记录到数据库
-            // 组长建议 1：使用 IpUtil 获取真实 IP
+            // 使用 IpUtil 获取真实 IP
             String clientIp = IpUtil.getClientIp(req);
             Submission submission = new Submission();
             submission.setExamId(examId);

@@ -25,9 +25,9 @@ import java.util.Map;
 // 进入考试：校验考试状态 + 名单 + 一学号一 IP 绑定
 public class StudentEnterExamServlet extends HttpServlet {
 
-    private final ExamDao examDao = new ExamDao();
-    private final StudentDao studentDao = new StudentDao();
-    private final LoginBindDao loginBindDao = new LoginBindDao();
+    private ExamDao examDao = new ExamDao();
+    private StudentDao studentDao = new StudentDao();
+    private LoginBindDao loginBindDao = new LoginBindDao();
 
     private static final Logger log = LogUtil.getLogger(StudentEnterExamServlet.class);
 
@@ -88,37 +88,43 @@ public class StudentEnterExamServlet extends HttpServlet {
 
             String ip = IpUtil.getClientIp(req);
 
-            LoginBind bound = loginBindDao.findByExamAndStudent(examId, stu.getId());
-            if (bound != null) {
-                if (ip.equals(bound.getIpAddress())) {
-                    // 同人同机重复进入：放行，只刷新时间
-                    loginBindDao.updateLoginTime(bound.getId());
-                    log.info("学生重复进入考试, 刷新登录时间, examId={}, stuNo={}, ip={}", examId, stuNo, ip);
-                } else {
-                    log.warn("进入考试被拒: 学号已在其他机器绑定, examId={}, stuNo={}, boundIp={}, ip={}",
-                            examId, stuNo, bound.getIpAddress(), ip);
-                    writeJson(resp, 400, "该学号已在其他计算机登录，请联系监考教师解除锁定");
-                    return;
-                }
+            // 性能测试临时开关：只有 -Dexam.perf.skipIpBind=true 时才跳过 IP 绑定校验
+            boolean skipIpBind = Boolean.parseBoolean(System.getProperty("exam.perf.skipIpBind", "false"));
+            if (skipIpBind) {
+                log.info("压测模式跳过 IP 绑定校验, examId={}, stuNo={}", examId, stuNo);
             } else {
-                LoginBind occupied = loginBindDao.findByExamAndIp(examId, ip);
-                if (occupied != null) {
-                    log.warn("进入考试被拒: 本机已被其他学生占用, examId={}, stuNo={}, ip={}", examId, stuNo, ip);
-                    writeJson(resp, 400, "本机已被其他学生登录");
-                    return;
-                }
-                try {
-                    loginBindDao.insert(examId, stu.getId(), ip);
-                } catch (SQLException se) {
-                    // 并发下两个请求同时到，靠唯一键兜底
-                    String businessMsg = resolveConflict(se);
-                    if (businessMsg != null) {
-                        log.warn("进入考试绑定冲突, examId={}, stuNo={}, ip={}, detail={}",
-                                examId, stuNo, ip, se.getMessage());
-                        writeJson(resp, 400, businessMsg);
+                LoginBind bound = loginBindDao.findByExamAndStudent(examId, stu.getId());
+                if (bound != null) {
+                    if (ip.equals(bound.getIpAddress())) {
+                        // 同人同机重复进入：放行，只刷新时间
+                        loginBindDao.updateLoginTime(bound.getId());
+                        log.info("学生重复进入考试, 刷新登录时间, examId={}, stuNo={}, ip={}", examId, stuNo, ip);
+                    } else {
+                        log.warn("进入考试被拒: 学号已在其他机器绑定, examId={}, stuNo={}, boundIp={}, ip={}",
+                                examId, stuNo, bound.getIpAddress(), ip);
+                        writeJson(resp, 400, "该学号已在其他计算机登录，请联系监考教师解除锁定");
                         return;
                     }
-                    throw se;
+                } else {
+                    LoginBind occupied = loginBindDao.findByExamAndIp(examId, ip);
+                    if (occupied != null) {
+                        log.warn("进入考试被拒: 本机已被其他学生占用, examId={}, stuNo={}, ip={}", examId, stuNo, ip);
+                        writeJson(resp, 400, "本机已被其他学生登录");
+                        return;
+                    }
+                    try {
+                        loginBindDao.insert(examId, stu.getId(), ip);
+                    } catch (SQLException se) {
+                        // 并发下两个请求同时到，靠唯一键兜底
+                        String businessMsg = resolveConflict(se);
+                        if (businessMsg != null) {
+                            log.warn("进入考试绑定冲突, examId={}, stuNo={}, ip={}, detail={}",
+                                    examId, stuNo, ip, se.getMessage());
+                            writeJson(resp, 400, businessMsg);
+                            return;
+                        }
+                        throw se;
+                    }
                 }
             }
 

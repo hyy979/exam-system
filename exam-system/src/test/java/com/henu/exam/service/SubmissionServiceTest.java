@@ -25,20 +25,30 @@ public class SubmissionServiceTest {
     @Test
     public void testPackAllSubmissions_NoData() throws Exception {
         SubmissionDao mockSubmissionDao = EasyMock.createMock(SubmissionDao.class);
-        EasyMock.expect(mockSubmissionDao.listByExamId(1)).andReturn(new ArrayList<Submission>());
-        EasyMock.replay(mockSubmissionDao);
+        StudentDao mockStudentDao = EasyMock.createMock(StudentDao.class);
+        LoginBindDao mockLoginBindDao = EasyMock.createMock(LoginBindDao.class);
+
+        // #38 起：打包与生成 Excel 各会调用一次 listByExamId，统一用 anyTimes
+        EasyMock.expect(mockSubmissionDao.listByExamId(1)).andReturn(new ArrayList<Submission>()).anyTimes();
+        EasyMock.expect(mockStudentDao.listByExamId(1)).andReturn(new ArrayList<Student>()).anyTimes();
+        EasyMock.expect(mockLoginBindDao.listByExamId(1)).andReturn(new ArrayList<>()).anyTimes();
+        EasyMock.replay(mockSubmissionDao, mockStudentDao, mockLoginBindDao);
 
         SubmissionService service = new SubmissionService();
-        java.lang.reflect.Field field1 = SubmissionService.class.getDeclaredField("submissionDao");
-        field1.setAccessible(true);
-        field1.set(service, mockSubmissionDao);
+        setField(service, "submissionDao", mockSubmissionDao);
+        setField(service, "studentDao", mockStudentDao);
+        setField(service, "loginBindDao", mockLoginBindDao);
 
         Path tempPath = Files.createTempDirectory("exam_test_no_data");
-        File tempDir = tempPath.toFile();
-        File result = service.packAllSubmissions(1, tempDir, ""); // 既然没数据，传空字符串就行，根本用不到
-        assertNull(result, "无提交记录时应该返回 null");
-        EasyMock.verify(mockSubmissionDao);
-        System.out.println("✅ 无数据异常场景测试通过：返回 null");
+        File result = service.packAllSubmissions(1, tempPath.toFile(), "");
+
+        // #38 之后：没有学生提交时仍会生成只含表头的 提交记录.xls，因此返回 zip 而不是 null
+        assertNotNull(result, "无提交记录时仍应返回只含 提交记录.xls 的 zip");
+        try (ZipFile zip = new ZipFile(result)) {
+            assertNotNull(zip.getEntry("提交记录.xls"), "应包含只含表头的 提交记录.xls");
+            assertEquals(1, zip.size(), "没有学生文件时 zip 只应有 1 个条目");
+        }
+        EasyMock.verify(mockSubmissionDao, mockStudentDao, mockLoginBindDao);
     }
 
     @Test
@@ -110,5 +120,11 @@ public class SubmissionServiceTest {
 
         EasyMock.verify(mockSubmissionDao, mockStudentDao, mockLoginBindDao);
         System.out.println("✅ 打包成功场景测试通过：ZIP 内部包含 Excel 且结构严格符合要求");
+    }
+
+    private static void setField(Object target, String fieldName, Object value) throws Exception {
+        java.lang.reflect.Field f = target.getClass().getDeclaredField(fieldName);
+        f.setAccessible(true);
+        f.set(target, value);
     }
 }

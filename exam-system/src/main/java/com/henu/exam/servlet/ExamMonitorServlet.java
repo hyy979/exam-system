@@ -28,10 +28,10 @@ import java.util.Map;
 // #36 考中监控：statistics / monitor / unbindStudent / bindList
 public class ExamMonitorServlet extends HttpServlet {
 
-    private final StudentDao studentDao = new StudentDao();
-    private final LoginBindDao loginBindDao = new LoginBindDao();
-    private final SubmissionDao submissionDao = new SubmissionDao();
-    private final ExamDao examDao = new ExamDao();
+    private StudentDao studentDao = new StudentDao();
+    private LoginBindDao loginBindDao = new LoginBindDao();
+    private SubmissionDao submissionDao = new SubmissionDao();
+    private ExamDao examDao = new ExamDao();
     private static final Logger log = LogUtil.getLogger(ExamMonitorServlet.class);
 
     // 四个地址映射到同一个 Servlet，用路径分流

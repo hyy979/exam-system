@@ -11,13 +11,27 @@ import java.util.Properties;
 
 // 数据库连接工具类：封装连接获取、资源关闭操作
 public class DBUtil {
-    // 1. 引入日志
     private static final Logger log = LogUtil.getLogger(DBUtil.class);
 
     private static String driver;
     private static String url;
     private static String username;
     private static String password;
+
+    // 仅测试使用：允许单元测试注入 Mock Connection；生产环境保持 null
+    private static ConnectionProvider connectionProvider;
+
+    public interface ConnectionProvider {
+        Connection getConnection() throws SQLException;
+    }
+
+    public static void setConnectionProvider(ConnectionProvider provider) {
+        connectionProvider = provider;
+    }
+
+    public static void clearConnectionProvider() {
+        connectionProvider = null;
+    }
 
     static {
         try {
@@ -37,6 +51,9 @@ public class DBUtil {
     }
 
     public static Connection getConnection() throws SQLException {
+        if (connectionProvider != null) {
+            return connectionProvider.getConnection();
+        }
         return DriverManager.getConnection(url, username, password);
     }
 
@@ -45,7 +62,6 @@ public class DBUtil {
             try {
                 rs.close();
             } catch (SQLException e) {
-                // 2. 替换 printStackTrace
                 log.warn("关闭 ResultSet 失败", e);
             }
         }
@@ -167,7 +183,6 @@ public class DBUtil {
                     try {
                         conn.rollback();
                     } catch (SQLException ex) {
-                        // 3. 替换回滚时的 printStackTrace
                         log.warn("批量执行回滚失败", ex);
                     }
                 }
