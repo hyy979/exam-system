@@ -20,6 +20,8 @@ import java.util.Map;
 public class ExamEndServlet extends HttpServlet {
     private static final Logger log = LogUtil.getLogger(ExamEndServlet.class);
 
+    private ExamDao examDao = new ExamDao();
+
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         response.setContentType("application/json;charset=utf-8");
@@ -27,7 +29,6 @@ public class ExamEndServlet extends HttpServlet {
 
         String idStr = request.getParameter("id");
 
-        // 获取当前操作人
         HttpSession session = request.getSession(false);
         String operator = "未知用户";
         if (session != null && session.getAttribute("loginUser") != null) {
@@ -40,7 +41,6 @@ public class ExamEndServlet extends HttpServlet {
                 result.put("code", 400);
                 result.put("msg", "考试ID不能为空");
             } else {
-                ExamDao examDao = new ExamDao();
                 Exam exam = examDao.getById(Integer.parseInt(idStr));
 
                 if (exam == null) {
@@ -52,7 +52,6 @@ public class ExamEndServlet extends HttpServlet {
                 } else {
                     int rows = examDao.endExam(exam.getId());
                     if (rows > 0) {
-                        // 关键埋点：记录结束日志 (INFO)
                         log.info("考试结束成功, examId={}, operator={}", exam.getId(), operator);
                         result.put("code", 200);
                         result.put("msg", "考试已结束");
@@ -64,7 +63,6 @@ public class ExamEndServlet extends HttpServlet {
                 }
             }
         } catch (Exception e) {
-            // 记录异常，对外脱敏
             log.error("结束考试发生系统异常, examId={}, operator={}", idStr, operator, e);
             result.put("code", 500);
             result.put("msg", "系统繁忙，请稍后重试");

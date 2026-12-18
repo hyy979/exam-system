@@ -25,9 +25,9 @@ import java.util.Map;
 
 public class NoticeServlet extends HttpServlet {
 
-    private final NoticeDao noticeDao = new NoticeDao();
-    private final ExamDao examDao = new ExamDao();
-    private final SystemConfigDao systemConfigDao = new SystemConfigDao();
+    private NoticeDao noticeDao = new NoticeDao();
+    private ExamDao examDao = new ExamDao();
+    private SystemConfigDao systemConfigDao = new SystemConfigDao();
     private static final Logger log = LogUtil.getLogger(NoticeServlet.class);
 
     @Override

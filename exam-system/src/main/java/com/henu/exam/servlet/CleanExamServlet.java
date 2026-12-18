@@ -27,11 +27,11 @@ import java.util.Properties;
 
 // 【#40】考试清理：删除指定考试的答卷、登录绑定、名单记录与相关文件，状态置为已清理
 public class CleanExamServlet extends HttpServlet {
-    private final ExamDao examDao = new ExamDao();
-    private final SubmissionDao submissionDao = new SubmissionDao();
-    private final LoginBindDao loginBindDao = new LoginBindDao();
-    private final StudentDao studentDao = new StudentDao();
-    private final SystemConfigDao systemConfigDao = new SystemConfigDao();
+    private ExamDao examDao = new ExamDao();
+    private SubmissionDao submissionDao = new SubmissionDao();
+    private LoginBindDao loginBindDao = new LoginBindDao();
+    private StudentDao studentDao = new StudentDao();
+    private SystemConfigDao systemConfigDao = new SystemConfigDao();
     private static final Logger log = LogUtil.getLogger(CleanExamServlet.class);
 
     @Override

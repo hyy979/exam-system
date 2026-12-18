@@ -25,8 +25,8 @@ import java.util.Map;
 // #54 成绩录入：单条 saveScore / 批量 saveScores
 public class ScoreSaveServlet extends HttpServlet {
 
-    private final SubmissionDao submissionDao = new SubmissionDao();
-    private final ExamDao examDao = new ExamDao();
+    private SubmissionDao submissionDao = new SubmissionDao();
+    private ExamDao examDao = new ExamDao();
     private static final Logger log = LogUtil.getLogger(ScoreSaveServlet.class);
 
     @Override

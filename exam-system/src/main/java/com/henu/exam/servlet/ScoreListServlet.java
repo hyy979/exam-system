@@ -23,8 +23,8 @@ import java.util.Map;
 // #54 教师查看本场成绩
 public class ScoreListServlet extends HttpServlet {
 
-    private final SubmissionDao submissionDao = new SubmissionDao();
-    private final ExamDao examDao = new ExamDao();
+    private SubmissionDao submissionDao = new SubmissionDao();
+    private ExamDao examDao = new ExamDao();
     private static final Logger log = LogUtil.getLogger(ScoreListServlet.class);
 
     @Override

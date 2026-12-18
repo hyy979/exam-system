@@ -23,6 +23,10 @@ import java.util.Map;
 public class ExamStartServlet extends HttpServlet {
     private static final Logger log = LogUtil.getLogger(ExamStartServlet.class);
 
+    // 提成字段，便于测试注入 Mock
+    private ExamDao examDao = new ExamDao();
+    private SystemConfigDao systemConfigDao = new SystemConfigDao();
+
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         response.setContentType("application/json;charset=utf-8");
@@ -30,7 +34,6 @@ public class ExamStartServlet extends HttpServlet {
 
         String idStr = request.getParameter("id");
 
-        // 获取当前操作人
         HttpSession session = request.getSession(false);
         String operator = "未知用户";
         if (session != null && session.getAttribute("loginUser") != null) {
@@ -43,7 +46,6 @@ public class ExamStartServlet extends HttpServlet {
                 result.put("code", 400);
                 result.put("msg", "考试ID不能为空");
             } else {
-                ExamDao examDao = new ExamDao();
                 Exam exam = examDao.getById(Integer.parseInt(idStr));
 
                 if (exam == null) {
@@ -53,23 +55,19 @@ public class ExamStartServlet extends HttpServlet {
                     result.put("code", 400);
                     result.put("msg", "仅未开始的考试可开启");
                 } else {
-                    // 1. 校验当前是否有进行中的考试
                     Exam running = examDao.getCurrentRunning();
                     if (running != null) {
                         result.put("code", 400);
                         result.put("msg", "当前已有考试进行中，同一时间只允许开启一场");
                     } else {
-                        // 2. 校验时间偏差（阈值读系统配置，默认 15 分钟）
-                        int deviation = new SystemConfigDao().getInt("manual_open_threshold", 15);
+                        int deviation = systemConfigDao.getInt("manual_open_threshold", 15);
                         long minutes = Duration.between(LocalDateTime.now(), exam.getStartTime()).toMinutes();
                         if (Math.abs(minutes) > deviation) {
                             result.put("code", 400);
                             result.put("msg", "不在允许开启时间范围内（偏差±" + deviation + "分钟）");
                         } else {
-                            // 3. 开启考试
                             int rows = examDao.startExam(exam.getId());
                             if (rows > 0) {
-                                // 关键埋点：记录开启日志 (INFO)
                                 log.info("考试开启成功, examId={}, operator={}, 允许偏差={}分钟", exam.getId(), operator, deviation);
                                 result.put("code", 200);
                                 result.put("msg", "考试已开启");
@@ -83,7 +81,6 @@ public class ExamStartServlet extends HttpServlet {
                 }
             }
         } catch (Exception e) {
-            // 记录异常，对外脱敏
             log.error("开启考试发生系统异常, examId={}, operator={}", idStr, operator, e);
             result.put("code", 500);
             result.put("msg", "系统繁忙，请稍后重试");
