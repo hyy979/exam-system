@@ -24,7 +24,7 @@
                 <th style="width:220px;">考试名称</th>
                 <th style="width:120px;">创建者</th>
                 <th style="width:100px;">状态</th>
-                <th style="width:190px;">考试时间</th>
+                <th style="width:190px;">计划时间</th>
                 <th style="width:170px;">创建时间</th>
                 <th class="center" style="width:90px;">自动开启</th>
                 <th style="width:300px;">操作</th>

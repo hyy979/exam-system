@@ -1,6 +1,7 @@
 package com.henu.exam.servlet;
 
 import com.henu.exam.dao.ExamDao;
+import com.henu.exam.dao.StudentDao;
 import com.henu.exam.dao.SystemConfigDao;
 import com.henu.exam.entity.Exam;
 import com.henu.exam.entity.User;
@@ -26,6 +27,7 @@ public class ExamStartServlet extends HttpServlet {
     // 提成字段，便于测试注入 Mock
     private ExamDao examDao = new ExamDao();
     private SystemConfigDao systemConfigDao = new SystemConfigDao();
+    private StudentDao studentDao = new StudentDao();
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
@@ -65,6 +67,10 @@ public class ExamStartServlet extends HttpServlet {
                         if (Math.abs(minutes) > deviation) {
                             result.put("code", 400);
                             result.put("msg", "不在允许开启时间范围内（偏差±" + deviation + "分钟）");
+                        } else if (studentDao.listByExamId(exam.getId()).isEmpty()) {
+                            log.warn("开启考试被拒：学生名单为空, examId={}, operator={}", exam.getId(), operator);
+                            result.put("code", 400);
+                            result.put("msg", "请先添加学生名单再开启考试");
                         } else {
                             int rows = examDao.startExam(exam.getId());
                             if (rows > 0) {

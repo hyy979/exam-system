@@ -100,6 +100,7 @@ public class DownloadPaperServlet extends HttpServlet {
             String fileName = URLEncoder.encode(exam.getPaperFile(), "UTF-8").replaceAll("\\+", "%20");
             resp.setContentType("application/octet-stream");
             resp.setHeader("Content-Disposition", "attachment; filename=\"" + fileName + "\"");
+            resp.setContentLengthLong(paperFile.length());
 
             try (FileInputStream fis = new FileInputStream(paperFile); OutputStream out = resp.getOutputStream()) {
                 byte[] buffer = new byte[8192];

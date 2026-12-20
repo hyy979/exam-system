@@ -31,6 +31,12 @@ public class NoticeDao {
         return DBUtil.executeUpdate(sql, id);
     }
 
+    // 按考试ID批量删除通知（考试清理时使用）
+    public int deleteByExamId(Integer examId) throws SQLException {
+        String sql = "delete from notice where exam_id = ?";
+        return DBUtil.executeUpdate(sql, examId);
+    }
+
     // 查询某场考试未过期的通知，按 create_time 倒序；teacherName 取 user.name
     public List<Notice> listValidByExamId(Integer examId, int keepMinutes) throws SQLException {
         String sql = "select n.id, n.exam_id as examId, n.teacher_id as teacherId, n.content, " +

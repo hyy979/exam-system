@@ -322,9 +322,15 @@
                 </li>
 
                 <% } else if (!hIsLoginPage && hIsStaff) { %>
+                <% if (hIsPlainAdmin) { %>
+                <li class="nav-item">
+                    <a class="nav-link" href="<%= hCtx %>/admin_main.jsp">管理后台</a>
+                </li>
+                <% } else { %>
                 <li class="nav-item">
                     <a class="nav-link" href="<%= hHomeUrl %>">主页</a>
                 </li>
+                <% } %>
                 <li class="nav-item">
                     <a class="nav-link" href="<%= hCtx %>/teacher_exam_list.jsp">考前管理</a>
                 </li>
@@ -334,11 +340,6 @@
                 <li class="nav-item">
                     <a class="nav-link" href="<%= hCtx %>/teacher_after_exam.jsp">考后管理</a>
                 </li>
-                <% if (hIsPlainAdmin) { %>
-                <li class="nav-item">
-                    <a class="nav-link" href="<%= hCtx %>/admin_main.jsp">管理后台</a>
-                </li>
-                <% } %>
                 <li class="nav-item">
                     <span class="nav-link nav-user"><%= hUserName.isEmpty() ? "教师" : hUserName %></span>
                 </li>

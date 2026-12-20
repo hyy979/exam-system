@@ -172,8 +172,35 @@
         }
 
         tick();
-        remainTimer = setInterval(tick, 1000);
-    }
+                remainTimer = setInterval(tick, 1000);
+            }
+
+            function stopCountdown(status) {
+                if (remainTimer) { clearInterval(remainTimer); remainTimer = null; }
+                setRemain('00:00:00');
+                if (Number(status) === 0) {
+                    closeUpload('本场考试尚未开始，请等待监考教师开启', '未开始');
+                } else {
+                    closeUpload('本场考试已结束，不能再上传答案', '已结束');
+                }
+            }
+
+            function checkExamStatus() {
+                if (uploadClosed) return;
+                fetch(CTX + '/api/student/myExams', { credentials: 'same-origin' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (!res || res.code !== 200) return;
+                        var list = res.data || [];
+                        for (var i = 0; i < list.length; i++) {
+                            if (String(list[i].id) === String(EXAM_ID)) {
+                                if (Number(list[i].status) !== 1) stopCountdown(list[i].status);
+                                return;
+                            }
+                        }
+                    })
+                    .catch(function () { });
+            }
 
     function closeUpload(reason, btnText) {
         if (uploadClosed) return;
@@ -216,35 +243,80 @@
                     return;
                 }
                 document.getElementById('examName').innerText = exam.name || '本场考试';
-                var info = fmtTime(exam.startTime) || '时间以监考教师通知为准';
-                if (exam.duration) info += ' · 时长 ' + exam.duration + ' 分钟';
-                setBase(info);
-                startCountdown(exam.actualStartTime || exam.startTime, exam.duration);
+                                var info = fmtTime(exam.startTime) || '时间以监考教师通知为准';
+                                if (exam.duration) info += ' · 时长 ' + exam.duration + ' 分钟';
+                                setBase(info);
+                                if (Number(exam.status) !== 1) {
+                                    stopCountdown(exam.status);
+                                    return;
+                                }
+                                startCountdown(exam.actualStartTime || exam.startTime, exam.duration);
             })
             .catch(function () { setBase('考试信息加载失败'); });
     }
 
-    function downloadPaper() {
-        if (!EXAM_ID) { showTip('缺少考试ID参数'); return; }
-        var btn = document.getElementById('paperBtn');
-        btn.innerText = '下载中…';
-        btn.style.pointerEvents = 'none';
-        fetch(CTX + '/api/student/downloadPaper?examId=' + encodeURIComponent(EXAM_ID), { credentials: 'same-origin' })
-            .then(function (r) {
-                var ct = r.headers.get('content-type') || '';
-                if (ct.indexOf('application/json') >= 0) {
-                    return r.json().then(function (res) { showTip(res.msg || '试卷下载失败'); });
+    function paperXhrActive() {
+            return window.__paperXhr != null;
+        }
+
+        function downloadPaper() {
+            if (!EXAM_ID) { showTip('缺少考试ID参数'); return; }
+            if (paperXhrActive()) return;
+
+            var btn = document.getElementById('paperBtn');
+            var url = CTX + '/api/student/downloadPaper?examId=' + encodeURIComponent(EXAM_ID);
+            var xhr = new XMLHttpRequest();
+            window.__paperXhr = xhr;
+            xhr.open('GET', url, true);
+            xhr.responseType = 'blob';
+
+            btn.style.pointerEvents = 'none';
+            btn.innerText = '准备下载…';
+
+            xhr.onprogress = function (e) {
+                if (e.lengthComputable && e.total > 0) {
+                    var pct = Math.floor(e.loaded / e.total * 100);
+                    btn.innerText = '下载中 ' + pct + '%';
+                } else {
+                    btn.innerText = '下载中 ' + (e.loaded / 1024 / 1024).toFixed(2) + ' MB';
                 }
-                if (!r.ok) { showTip('试卷下载失败'); return; }
-                var name = parseFileName(r.headers.get('content-disposition')) || ('试卷_' + EXAM_ID);
-                return r.blob().then(function (blob) { saveBlob(blob, name); });
-            })
-            .catch(function () { showTip('试卷下载失败，请稍后重试'); })
-            .finally(function () {
-                btn.innerText = '下载试卷';
+            };
+
+            xhr.onload = function () {
+                window.__paperXhr = null;
                 btn.style.pointerEvents = '';
-            });
-    }
+                btn.innerText = '下载试卷';
+
+                var ct = xhr.getResponseHeader('content-type') || '';
+                if (ct.indexOf('application/json') >= 0) {
+                    var reader = new FileReader();
+                    reader.onload = function () {
+                        var msg = '试卷下载失败';
+                        try {
+                            var res = JSON.parse(reader.result);
+                            if (res && res.msg) msg = res.msg;
+                        } catch (err) { }
+                        showTip(msg);
+                    };
+                    reader.readAsText(xhr.response);
+                    return;
+                }
+                if (xhr.status !== 200) { showTip('试卷下载失败'); return; }
+
+                var name = parseFileName(xhr.getResponseHeader('content-disposition')) || ('试卷_' + EXAM_ID);
+                saveBlob(xhr.response, name);
+            };
+
+            xhr.onerror = function () {
+                window.__paperXhr = null;
+                btn.style.pointerEvents = '';
+                btn.innerText = '下载试卷';
+                showTip('试卷下载失败，请稍后重试');
+            };
+
+            xhr.onabort = xhr.onerror;
+            xhr.send();
+        }
 
     function parseFileName(disposition) {
         if (!disposition) return '';
@@ -469,7 +541,7 @@
         loadExamInfo();
         loadSubmissions();
         loadNotices();
-        noticeTimer = setInterval(loadNotices, 10000);
+        noticeTimer = setInterval(function () { loadNotices(); checkExamStatus(); }, 10000);
         ensureBound();
     }
 </script>

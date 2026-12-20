@@ -33,14 +33,14 @@ public class LoginServlet extends HttpServlet {
             User user = userDao.getByUsername(username);
             if (user == null) {
                 log.warn("登录失败: 用户名不存在, username={}", username);
-                out.write("{\"code\":400,\"msg\":\"用户名不存在\"}");
+                out.write("{\"code\":400,\"msg\":\"用户名或密码错误\"}");
                 return;
             }
 
             String inputPwdMd5 = MD5Util.encrypt(password);
             if (!inputPwdMd5.equals(user.getPassword())) {
                 log.warn("登录失败: 密码错误, username={}", username);
-                out.write("{\"code\":400,\"msg\":\"密码错误\"}");
+                out.write("{\"code\":400,\"msg\":\"用户名或密码错误\"}");
                 return;
             }
 

@@ -384,16 +384,19 @@ function refreshOpButtons() {
     var btnDownload = document.getElementById('btnDownload');
     var btnExport = document.getElementById('btnExport');
     var btnClean = document.getElementById('btnClean');
+    var btnSave = document.getElementById('saveBtn');
     if (!btnDownload) return;
 
     btnDownload.disabled = false;
     btnExport.disabled = false;
     btnClean.disabled = false;
+    if (btnSave) btnSave.disabled = false;
 
     if (!EXAM_ID || CURRENT_EXAM_STATUS === null) {
         btnDownload.disabled = true;
         btnExport.disabled = true;
         btnClean.disabled = true;
+        if (btnSave) btnSave.disabled = true;
         setOpTip('暂无可操作的考试', '#6b7280');
         return;
     }
@@ -402,6 +405,7 @@ function refreshOpButtons() {
         btnDownload.disabled = true;
         btnExport.disabled = true;
         btnClean.disabled = true;
+        if (btnSave) btnSave.disabled = true;
         setOpTip('本场考试已完成清理，所有操作已禁用', '#6b7280');
         return;
     }
@@ -410,6 +414,7 @@ function refreshOpButtons() {
         btnDownload.disabled = true;
         btnExport.disabled = true;
         btnClean.disabled = true;
+        if (btnSave) btnSave.disabled = true;
         setOpTip('考试未结束，无法执行考后操作', '#f59e0b');
         return;
     }

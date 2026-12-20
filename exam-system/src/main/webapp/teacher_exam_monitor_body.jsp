@@ -236,6 +236,7 @@ function loadList() {
                 return;
             }
             LAST_LIST = res.data || [];
+            EXAM_STATUS = res.examStatus;
             document.getElementById('listTitle').innerText = filterTitle(CURRENT_FILTER) + '（' + LAST_LIST.length + ' 人）';
             document.getElementById('absentTools').style.display = (CURRENT_FILTER === 'nologin') ? 'flex' : 'none';
             renderRows(LAST_LIST);
@@ -262,9 +263,18 @@ function renderMeta() {
     if (!CURRENT_EXAM) { meta.innerText = ''; return; }
     var s = STATUS_TEXT[CURRENT_EXAM.status] || '未知';
     var dur = CURRENT_EXAM.duration ? (' · 时长 ' + CURRENT_EXAM.duration + ' 分钟') : '';
-    var start = CURRENT_EXAM.actualStartTime || CURRENT_EXAM.startTime;
-    var creator = CURRENT_EXAM.creatorName ? (' · 创建者：' + CURRENT_EXAM.creatorName) : '';
-    meta.innerText = '状态：' + s + dur + (start ? (' · 开始：' + fmtTime(start)) : '') + creator;
+    var actual = CURRENT_EXAM.actualStartTime;
+        var plan = CURRENT_EXAM.startTime;
+        var startPart = '';
+        if (Number(CURRENT_EXAM.status) === 0) {
+            startPart = plan ? (' · 计划开启：' + fmtTime(plan)) : '';
+        } else if (actual) {
+            startPart = ' · 实际开启：' + fmtTime(actual);
+        } else if (plan) {
+            startPart = ' · 计划开启：' + fmtTime(plan);
+        }
+        var creator = CURRENT_EXAM.creatorName ? (' · 创建者：' + CURRENT_EXAM.creatorName) : '';
+        meta.innerText = '状态：' + s + dur + startPart + creator;
 }
 
 function fmtTime(v) {

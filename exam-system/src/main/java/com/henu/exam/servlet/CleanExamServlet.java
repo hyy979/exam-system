@@ -5,6 +5,7 @@ import com.henu.exam.dao.LoginBindDao;
 import com.henu.exam.dao.StudentDao;
 import com.henu.exam.dao.SubmissionDao;
 import com.henu.exam.dao.SystemConfigDao;
+import com.henu.exam.dao.NoticeDao;
 import com.henu.exam.entity.Exam;
 import com.henu.exam.entity.User;
 import com.henu.exam.exception.BusinessException;
@@ -31,6 +32,7 @@ public class CleanExamServlet extends HttpServlet {
     private SubmissionDao submissionDao = new SubmissionDao();
     private LoginBindDao loginBindDao = new LoginBindDao();
     private StudentDao studentDao = new StudentDao();
+    private NoticeDao noticeDao = new NoticeDao();
     private SystemConfigDao systemConfigDao = new SystemConfigDao();
     private static final Logger log = LogUtil.getLogger(CleanExamServlet.class);
 
@@ -93,7 +95,8 @@ public class CleanExamServlet extends HttpServlet {
                 return;
             }
 
-            // 7. 删除数据库记录（顺序：提交记录 → 登录绑定 → 名单）
+            // 7. 删除数据库记录（顺序：通知 → 提交记录 → 登录绑定 → 名单）
+            noticeDao.deleteByExamId(examId);
             submissionDao.deleteByExamId(examId);
             loginBindDao.deleteByExamId(examId);
             studentDao.deleteByExamId(examId);
