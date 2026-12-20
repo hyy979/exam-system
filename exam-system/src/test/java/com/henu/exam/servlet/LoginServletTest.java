@@ -51,7 +51,7 @@ public class LoginServletTest {
 
         String json = runLogin("nobody", "123456", mockDao);
         assertTrue(json.contains("\"code\":400"));
-        assertTrue(json.contains("用户名不存在"));
+        assertTrue(json.contains("用户名或密码错误"));
         EasyMock.verify(mockDao);
     }
 
@@ -70,7 +70,7 @@ public class LoginServletTest {
 
         String json = runLogin("admin", "wrong", mockDao);
         assertTrue(json.contains("\"code\":400"));
-        assertTrue(json.contains("密码错误"));
+        assertTrue(json.contains("用户名或密码错误"));
         EasyMock.verify(mockDao);
     }
 
