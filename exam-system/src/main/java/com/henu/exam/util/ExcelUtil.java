@@ -11,10 +11,11 @@ public class ExcelUtil {
 
     /**
      * 读取 Excel（纯解析，不校验、不去重，全部交给 Service 处理统计）
+     * 用 WorkbookFactory 按文件头自动识别 .xls（HSSF）与 .xlsx（XSSF）
      */
     public static List<StudentRow> readStudentExcel(InputStream in) throws Exception {
         List<StudentRow> list = new ArrayList<>();
-        Workbook wb = new HSSFWorkbook(in);
+        Workbook wb = WorkbookFactory.create(in);
         Sheet sheet = wb.getSheetAt(0);
 
         // 从第二行开始读（i=1），跳过表头

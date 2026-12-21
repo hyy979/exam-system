@@ -4,6 +4,7 @@ import org.apache.poi.hssf.usermodel.HSSFWorkbook;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -75,5 +76,60 @@ public class ExcelUtilTest {
         assertThrows(Exception.class, () -> {
             ExcelUtil.readStudentExcel(new java.io.ByteArrayInputStream("错误内容".getBytes()));
         });
+    }
+
+    // 辅助方法：生成 .xlsx（OOXML，Excel 2007 及以上）测试文件
+    private File createXlsx(String fileName, String[][] data) throws Exception {
+        File file = tempDir.resolve(fileName).toFile();
+        try (Workbook wb = new XSSFWorkbook(); FileOutputStream out = new FileOutputStream(file)) {
+            Sheet sheet = wb.createSheet("Sheet1");
+            Row header = sheet.createRow(0);
+            header.createCell(0).setCellValue("学号");
+            header.createCell(1).setCellValue("姓名");
+            header.createCell(2).setCellValue("班级");
+            for (int i = 0; i < data.length; i++) {
+                Row row = sheet.createRow(i + 1);
+                for (int j = 0; j < data[i].length; j++) {
+                    row.createCell(j).setCellValue(data[i][j]);
+                }
+            }
+            wb.write(out);
+        }
+        return file;
+    }
+
+    @Test
+    public void testReadXlsx() throws Exception {
+        File file = createXlsx("normal.xlsx", new String[][]{{"2024101", "王五", "大数据班"}, {"2024102", "赵六", "计科1班"}});
+        try (InputStream in = new FileInputStream(file)) {
+            List<StudentRow> list = ExcelUtil.readStudentExcel(in);
+            assertEquals(2, list.size(), ".xlsx 应能被解析");
+            assertEquals("2024101", list.get(0).getStudentNo());
+            assertEquals("王五", list.get(0).getName());
+            assertEquals("大数据班", list.get(0).getClassName());
+        }
+    }
+
+    @Test
+    public void testReadXlsxWithNumericCell() throws Exception {
+        // 学号被 Excel 存成数字单元格时也要读得出来（教务系统导出的常见情况）
+        File file = tempDir.resolve("numeric.xlsx").toFile();
+        try (Workbook wb = new XSSFWorkbook(); FileOutputStream out = new FileOutputStream(file)) {
+            Sheet sheet = wb.createSheet("Sheet1");
+            Row header = sheet.createRow(0);
+            header.createCell(0).setCellValue("学号");
+            header.createCell(1).setCellValue("姓名");
+            header.createCell(2).setCellValue("班级");
+            Row row = sheet.createRow(1);
+            row.createCell(0).setCellValue(2410120216D);
+            row.createCell(1).setCellValue("黄睿颖");
+            row.createCell(2).setCellValue("大数据班");
+            wb.write(out);
+        }
+        try (InputStream in = new FileInputStream(file)) {
+            List<StudentRow> list = ExcelUtil.readStudentExcel(in);
+            assertEquals(1, list.size());
+            assertTrue(list.get(0).getStudentNo().contains("2410120216"), "数字单元格应能转成学号字符串");
+        }
     }
 }

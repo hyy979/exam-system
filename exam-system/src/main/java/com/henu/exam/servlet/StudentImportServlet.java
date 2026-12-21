@@ -83,7 +83,7 @@ public class StudentImportServlet extends HttpServlet {
             // 3. 替换 printStackTrace，脱敏返回 400 或 500
             log.error("导入学生名单发生系统异常, examId={}", examIdStr, e);
             result.put("code", 400);
-            result.put("msg", "文件格式错误，请上传 Excel 2003（.xls）文件");
+            result.put("msg", "文件格式错误，请上传 .xls 或 .xlsx 名单文件");
             resp.getWriter().write(JsonUtil.getMapper().writeValueAsString(result));
         }
     }
