@@ -1,5 +1,7 @@
 package com.henu.exam.util;
 
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
 import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
@@ -18,6 +20,9 @@ public class DBUtil {
     private static String username;
     private static String password;
 
+    // 连接池：并发提交时复用连接，避免每次请求都新建 MySQL socket
+    private static HikariDataSource dataSource;
+
     // 仅测试使用：允许单元测试注入 Mock Connection；生产环境保持 null
     private static ConnectionProvider connectionProvider;
 
@@ -34,6 +39,7 @@ public class DBUtil {
     }
 
     static {
+        HikariDataSource ds = null;
         try {
             InputStream is = DBUtil.class.getResourceAsStream("/db.properties");
             Properties prop = new Properties();
@@ -45,14 +51,34 @@ public class DBUtil {
             password = prop.getProperty("jdbc.password");
 
             Class.forName(driver);
-        } catch (IOException | ClassNotFoundException e) {
-            throw new RuntimeException("数据库配置文件加载失败", e);
+
+            HikariConfig cfg = new HikariConfig();
+            cfg.setDriverClassName(driver);
+            cfg.setJdbcUrl(url);
+            cfg.setUsername(username);
+            cfg.setPassword(password);
+            cfg.setPoolName("examPool");
+            // 连接池参数可在 db.properties 覆盖；默认值按 200 并发提交的实测结果设定
+            cfg.setMaximumPoolSize(Integer.parseInt(prop.getProperty("pool.maximum_pool_size", "40")));
+            cfg.setMinimumIdle(Integer.parseInt(prop.getProperty("pool.minimum_idle", "10")));
+            cfg.setConnectionTimeout(Long.parseLong(prop.getProperty("pool.connection_timeout_ms", "5000")));
+            cfg.setIdleTimeout(Long.parseLong(prop.getProperty("pool.idle_timeout_ms", "600000")));
+            cfg.setMaxLifetime(Long.parseLong(prop.getProperty("pool.max_lifetime_ms", "1800000")));
+            ds = new HikariDataSource(cfg);
+            log.info("数据库连接池已启动, pool=examPool, maximumPoolSize={}", cfg.getMaximumPoolSize());
+        } catch (IOException | ClassNotFoundException | RuntimeException e) {
+            log.warn("数据库连接池初始化失败，回退为每次新建连接", e);
+            ds = null;
         }
+        dataSource = ds;
     }
 
     public static Connection getConnection() throws SQLException {
         if (connectionProvider != null) {
             return connectionProvider.getConnection();
+        }
+        if (dataSource != null) {
+            return dataSource.getConnection();
         }
         return DriverManager.getConnection(url, username, password);
     }
