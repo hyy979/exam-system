@@ -123,7 +123,8 @@ public class ConfigServlet extends HttpServlet {
     }
 
     // 返回校验失败提示，null 表示通过
-    private String validate(String key, String value) {
+    // 改为包内可见，供 ConfigBackupServlet 的 XML 导入复用同一套校验口径
+    static String validate(String key, String value) {
         if (BOOLEAN_KEYS.contains(key)) {
             if (!"0".equals(value) && !"1".equals(value)) {
                 return "配置项 " + key + " 只能为 0 或 1";

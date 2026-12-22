@@ -317,6 +317,25 @@
         <url-pattern>/api/config/save</url-pattern>
     </servlet-mapping>
 
+    <!-- 3.8.1 系统配置 XML 备份与恢复（#9 XML 文件访问） -->
+    <servlet>
+        <servlet-name>ConfigBackupServlet</servlet-name>
+        <servlet-class>com.henu.exam.servlet.ConfigBackupServlet</servlet-class>
+        <multipart-config>
+            <max-file-size>262144</max-file-size>
+            <max-request-size>1048576</max-request-size>
+            <file-size-threshold>0</file-size-threshold>
+        </multipart-config>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>ConfigBackupServlet</servlet-name>
+        <url-pattern>/api/config/exportXml</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>ConfigBackupServlet</servlet-name>
+        <url-pattern>/api/config/importXml</url-pattern>
+    </servlet-mapping>
+
     <!-- ========== 3.9 考试清理（#40） ========== -->
     <servlet>
         <servlet-name>CleanExamServlet</servlet-name>
