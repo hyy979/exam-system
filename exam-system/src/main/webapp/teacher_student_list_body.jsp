@@ -33,10 +33,10 @@
 <div class="panel">
     <div class="panel-title">导入 Excel 名单</div>
     <div class="field-row">
-        <input type="file" id="importFile" accept=".xls"
+        <input type="file" id="importFile" accept=".xls,.xlsx"
                style="border:1px solid #dcdfe6; border-radius:4px; padding:7px 10px; background:#fff; font-size:13.5px;">
         <button type="button" class="btn-blue" id="importBtn" onclick="importList()">上传</button>
-        <span class="panel-note">仅支持 .xls（Excel 97-2003），首行表头：学号、姓名、班级</span>
+        <span class="panel-note">支持 .xls 与 .xlsx，首行表头：学号、姓名、班级</span>
     </div>
     <div id="importResult" style="display:none; margin-top:16px; border:1px solid #e5e8f0; border-radius:8px; padding:14px 16px; background:#fafbff;">
         <div id="importSummary" style="font-size:14px; line-height:2;"></div>
@@ -421,8 +421,9 @@ function importList() {
         return;
     }
     var f = input.files[0];
-    if (!f.name.toLowerCase().endsWith('.xls')) {
-        alert('只支持 .xls 格式（2003 版），请另存为 Excel 97-2003 工作簿后重试');
+    var lowerName = f.name.toLowerCase();
+    if (!lowerName.endsWith('.xls') && !lowerName.endsWith('.xlsx')) {
+        alert('只支持 .xls 或 .xlsx 名单文件');
         return;
     }
     var fd = new FormData();
